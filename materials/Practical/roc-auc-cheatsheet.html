@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Смысл ROC и AUC: интерактивный порог, построение кривой, сравнение пар и одинаковые оценки. По статье Александра Дьяконова.">
+<title>ROC и AUC — смысл кривой ошибок</title>
+<style>
+:root { color-scheme:light; --ink:#172d35; --muted:#52666c; --accent:#006e63; --line:#d8e1dc; --paper:#fffefb; --orange:#ad4c20; }
+* { box-sizing:border-box; }
+body { margin:0; background:#eeefe8; color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1160px; margin:36px auto; padding:42px 48px 30px; background:var(--paper); border:1px solid var(--line); border-radius:16px; }
+header { padding-bottom:22px; border-bottom:2px solid var(--ink); }
+.toolbar { display:flex; justify-content:space-between; gap:16px; align-items:center; }
+.eyebrow { color:var(--accent); font-size:11px; font-weight:750; letter-spacing:.15em; text-transform:uppercase; }
+h1 { font-size:clamp(29px,4vw,43px); letter-spacing:-.04em; line-height:1.15; margin:12px 0; }
+h2 { font-size:21px; line-height:1.25; letter-spacing:-.02em; margin:0 0 12px; }
+h3 { font-size:15px; margin:0 0 8px; }
+p { margin:8px 0; }
+.intro { max-width:850px; color:var(--muted); }
+button { color:var(--ink); border:1px solid var(--line); border-radius:6px; background:transparent; padding:7px 11px; cursor:pointer; font:inherit; font-size:12px; }
+button:hover { background:#e8f3ee; }
+button:focus-visible,a:focus-visible,input:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+a { color:var(--accent); text-underline-offset:3px; }
+.note,.source { font-size:12px; color:var(--muted); }
+.source { margin-top:12px; }
+.grid { display:grid; grid-template-columns:1fr 1fr; gap:30px; }
+.block { padding:24px 0; border-bottom:1px solid var(--line); }
+.num { color:var(--accent); font:700 13px ui-monospace,monospace; margin-right:7px; }
+.math,.eq { font-family:"Cambria Math","Times New Roman",serif; }
+.math { font-size:1.1em; }
+.eq { font-size:20px; line-height:1.8; margin:12px 0; overflow-x:auto; }
+.eq div { white-space:nowrap; }
+.eq.small { font-size:18px; }
+sub,sup { font-size:.7em; line-height:0; }
+.frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.25; margin:0 .15em; }
+.frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .2em .09em; }
+.frac > span:last-child { padding:.09em .2em 0; }
+.result { border-left:3px solid var(--accent); background:#eef6f1; padding:10px 14px; border-radius:0 6px 6px 0; }
+.lab { border-bottom:2px solid var(--ink); }
+.lab-grid { display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+figure { margin:0; }
+svg { width:100%; height:auto; display:block; }
+svg text { font:12px system-ui,sans-serif; fill:var(--muted); }
+.controls { margin:12px 0 15px; }
+.slider-label { display:flex; justify-content:space-between; align-items:baseline; }
+output { font-weight:750; font-variant-numeric:tabular-nums; }
+input[type=range] { width:100%; margin:15px 0 8px; accent-color:var(--accent); cursor:pointer; }
+.presets { display:flex; flex-wrap:wrap; gap:7px; }
+.metrics { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0; }
+.metric { background:#eef3ef; border-radius:6px; padding:10px; font-size:11px; }
+.metric strong { display:block; font-size:21px; font-variant-numeric:tabular-nums; }
+.table-wrap { overflow-x:auto; }
+table { border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums; }
+th,td { text-align:center; padding:7px 9px; border-bottom:1px solid var(--line); }
+th { font-size:11px; font-weight:650; color:var(--muted); }
+caption { text-align:left; font-size:12px; color:var(--muted); padding-bottom:8px; }
+tr.chosen { background:#e8f3ee; }
+tr.tie td:first-child { border-left:3px solid var(--orange); }
+.positive { color:var(--accent); font-weight:750; }
+.negative { color:var(--orange); font-weight:750; }
+.confusion { margin-top:15px; }
+.confusion td { width:33%; }
+.pair-table td.win { background:#e8f3ee; }
+.pair-table td.half { background:#fff0d9; }
+.pair-table td.loss { background:#f6e9e3; }
+.pair-table th { white-space:nowrap; }
+.readout { min-height:3em; }
+.takeaway { margin:22px 0 0; font-size:17px; }
+footer { margin-top:23px; padding-top:13px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); }
+@media(max-width:760px) {
+  main { margin:0; padding:24px 20px; border:0; border-radius:0; }
+  .grid,.lab-grid { grid-template-columns:1fr; gap:22px; }
+  .toolbar { align-items:flex-start; }
+  .eq { font-size:18px; }
+  .metric strong { font-size:18px; }
+}
+@media print {
+  @page { size:A4; margin:12mm; }
+  body { background:white; font-size:9pt; line-height:1.35; }
+  main { margin:0; padding:0; border:0; max-width:none; }
+  h1 { font-size:27pt; } h2 { font-size:14pt; } h3 { font-size:11pt; }
+  header { padding-bottom:12px; }
+  .block { padding:14px 0; }
+  .grid,.lab-grid { grid-template-columns:1fr 1fr; gap:20px; }
+  button,input[type=range],.presets,.screen-only { display:none; }
+  .controls { margin:8px 0; }
+  .eq,.eq.small { font-size:12pt; margin:8px 0; overflow:visible; }
+  .note,.source,table,caption { font-size:8pt; }
+  th,td { padding:4px 5px; }
+  .metric { padding:6px; } .metric strong { font-size:15pt; }
+  .metrics { margin:8px 0; }
+  .auc-section { break-before:page; border-top:0; }
+  .block,.lab-grid,figure { break-inside:avoid; }
+  .takeaway { font-size:12pt; }
+  .result,.chosen,.metric,.pair-table td { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  footer { font-size:8pt; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="toolbar"><span class="eyebrow">Машинное обучение / смысл метрик</span><button type="button" id="print">Печать / PDF</button></div>
+  <h1>ROC: от порога к ранжированию</h1>
+  <p class="intro">Один порог даёт одно решение. ROC показывает, как меняется соотношение найденных положительных объектов и ложных срабатываний при изменении порога. AUC сводит всю кривую к одному числу.</p>
+  <p class="source">По статье Александра Дьяконова <a href="https://alexanderdyakonov.wordpress.com/2017/07/28/auc-roc-площадь-под-кривой-ошибок/comment-page-1/">«AUC ROC (площадь под кривой ошибок)»</a>, 28 июля 2017. Пример — из статьи; интерактивная схема и пояснения подготовлены для этой шпаргалки.</p>
+</header>
+
+<section class="block grid" aria-label="Оценка, порог и координаты ROC">
+  <div>
+    <h2><span class="num">01</span>Оценка → порог → ответ</h2>
+    <p>Модель выдаёт число <span class="math">s(x)</span>: чем оно больше, тем сильнее аргумент за класс 1. Это может быть вероятность или произвольный счёт.</p>
+    <div class="eq result"><div>ŷ = 𝟙[s(x) ≥ τ].</div></div>
+    <p class="note">𝟙[условие] равно 1, если условие выполнено, и 0 иначе.</p>
+    <p>Снижаем порог <span class="math">τ</span> — больше объектов попадает в предсказанный класс 1. Среди них растёт или сохраняется и число верно найденных единиц (<strong>TP</strong>), и число ошибочно выбранных нулей (<strong>FP</strong>).</p>
+    <p class="note">Здесь равенство порогу включено в класс 1. Порог выше всех оценок даёт (0, 0); порог не выше минимальной — (1, 1). <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_curve.html">Определение порогов ROC</a>.</p>
+  </div>
+  <div>
+    <h2><span class="num">02</span>Что откладываем по осям?</h2>
+    <p><span class="math">P = TP + FN</span> — всего истинных единиц; <span class="math">N = FP + TN</span> — истинных нулей. FN — пропущенные единицы, TN — верно отклонённые нули.</p>
+    <div class="eq"><div>По вертикали: TPR = <span class="frac"><span>TP</span><span>P</span></span> = recall.</div><div>По горизонтали: FPR = <span class="frac"><span>FP</span><span>N</span></span>.</div></div>
+    <p><strong>TPR:</strong> какую долю положительных нашли? <strong>FPR:</strong> какую долю отрицательных ошибочно выбрали? Знаменатели относятся к разным истинным классам.</p>
+    <p class="note">FPR не равен 1 − precision: precision = TP/(TP + FP). <a href="https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics">Определения метрик</a>.</p>
+  </div>
+</section>
+
+<section class="block lab" aria-labelledby="lab-title">
+  <h2 id="lab-title"><span class="num">03</span>Построение на семи объектах</h2>
+  <p>Сортируем по убыванию оценки. Проходя список, за единицу шагаем вверх на <span class="math">1/P</span>, за ноль — вправо на <span class="math">1/N</span>. Здесь <span class="math">P = 3, N = 4</span>.</p>
+  <div class="lab-grid">
+    <div>
+      <figure>
+        <svg id="roc" viewBox="0 0 480 454" role="img" aria-labelledby="roc-title roc-desc">
+          <title id="roc-title">ROC-кривая: площадь 19/24, примерно 0,792</title>
+          <desc id="roc-desc">Шаги вверх и вправо по отсортированным объектам. При пороге 0,25 точка имеет FPR 1/4 и TPR 2/3. Одинаковые оценки 0,2 дают диагональный отрезок.</desc>
+          <g stroke="#d8e1dc" stroke-width="1">
+            <path d="M64 30H424 M64 150H424 M64 270H424 M64 390H424 M64 30V390 M154 30V390 M244 30V390 M334 30V390 M424 30V390" fill="none"/>
+          </g>
+          <path d="M64 390V270H154V150L244 30H424V390Z" fill="#006e63" opacity=".1"/>
+          <path d="M64 390L424 30" stroke="#9aa9a9" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <path d="M64 390V270H154V150L244 30H424" stroke="#006e63" stroke-width="3.5" fill="none" stroke-linejoin="round"/>
+          <path d="M154 150L244 30" stroke="#ad4c20" stroke-width="4"/>
+          <path id="guides" d="M64 150H154V390" stroke="#006e63" stroke-width="1.5" stroke-dasharray="3 4" fill="none"/>
+          <g fill="#fffefb" stroke="#006e63" stroke-width="2">
+            <circle cx="64" cy="390" r="4"/><circle cx="64" cy="270" r="4"/><circle cx="154" cy="270" r="4"/><circle cx="154" cy="150" r="4"/><circle cx="244" cy="30" r="4"/><circle cx="334" cy="30" r="4"/><circle cx="424" cy="30" r="4"/>
+          </g>
+          <circle id="point" cx="154" cy="150" r="7" fill="#006e63" stroke="white" stroke-width="3"/>
+          <g text-anchor="middle"><text x="64" y="412">0</text><text x="154" y="412">¼</text><text x="244" y="412">½</text><text x="334" y="412">¾</text><text x="424" y="412">1</text><text x="244" y="439">FPR — доля ложных срабатываний →</text></g>
+          <g text-anchor="end"><text x="53" y="394">0</text><text x="53" y="274">⅓</text><text x="53" y="154">⅔</text><text x="53" y="34">1</text></g>
+          <text x="64" y="16">TPR — доля найденных единиц ↑</text>
+          <text x="264" y="220" style="font-size:24px;fill:#006e63;font-weight:700">AUC ≈ 0,792</text>
+        </svg>
+        <figcaption class="note">Зелёная заливка — площадь под ROC. Оранжевый отрезок — группа с одинаковой оценкой 0,2.</figcaption>
+      </figure>
+      <div class="metrics" aria-live="polite" aria-atomic="true">
+        <div class="metric">FPR = FP / 4<strong id="fpr">1/4 = 0,25</strong></div>
+        <div class="metric">TPR = TP / 3<strong id="tpr">2/3 ≈ 0,67</strong></div>
+        <div class="metric">AUC всей кривой<strong>0,792</strong></div>
+      </div>
+      <p class="note">При смене порога движется точка; сама ROC и её AUC остаются прежними.</p>
+    </div>
+    <div>
+      <div class="controls">
+        <div class="slider-label"><label for="threshold"><strong>Порог τ</strong></label><output id="threshold-value" for="threshold">0,25</output></div>
+        <input id="threshold" type="range" min="0" max="0.65" step="0.01" value="0.25" aria-describedby="threshold-help">
+        <div class="presets"><button type="button" data-threshold="0.61">Никого</button><button type="button" data-threshold="0.25">τ = 0,25</button><button type="button" data-threshold="0.2">τ = 0,20 · равенство</button><button type="button" data-threshold="0">Всех</button></div>
+        <p id="threshold-help" class="note screen-only">Меняйте порог ползунком или стрелками клавиатуры. Зелёные строки: модель предсказывает класс 1.</p>
+      </div>
+      <div class="table-wrap"><table>
+        <caption>Объекты по убыванию s; при s = 0,2 решения меняются одновременно.</caption>
+        <thead><tr><th scope="col">Оценка s</th><th scope="col">Истинный y</th><th scope="col">Прогноз ŷ</th><th scope="col">Исход</th></tr></thead>
+        <tbody id="objects">
+          <tr class="chosen" data-score="0.6" data-label="1"><td>0,6</td><td class="positive">1</td><td class="pred">1</td><td class="outcome">TP</td></tr>
+          <tr class="chosen" data-score="0.5" data-label="0"><td>0,5</td><td class="negative">0</td><td class="pred">1</td><td class="outcome">FP</td></tr>
+          <tr class="chosen" data-score="0.3" data-label="1"><td>0,3</td><td class="positive">1</td><td class="pred">1</td><td class="outcome">TP</td></tr>
+          <tr class="tie" data-score="0.2" data-label="1"><td>0,2</td><td class="positive">1</td><td class="pred">0</td><td class="outcome">FN</td></tr>
+          <tr class="tie" data-score="0.2" data-label="0"><td>0,2</td><td class="negative">0</td><td class="pred">0</td><td class="outcome">TN</td></tr>
+          <tr data-score="0.1" data-label="0"><td>0,1</td><td class="negative">0</td><td class="pred">0</td><td class="outcome">TN</td></tr>
+          <tr data-score="0" data-label="0"><td>0,0</td><td class="negative">0</td><td class="pred">0</td><td class="outcome">TN</td></tr>
+        </tbody>
+      </table></div>
+      <table class="confusion"><caption>Матрица ошибок при выбранном пороге</caption><thead><tr><th scope="col">Истина ↓ / прогноз →</th><th scope="col">ŷ = 1</th><th scope="col">ŷ = 0</th></tr></thead><tbody><tr><th scope="row">y = 1</th><td id="tp">TP = 2</td><td id="fn">FN = 1</td></tr><tr><th scope="row">y = 0</th><td id="fp">FP = 1</td><td id="tn">TN = 3</td></tr></tbody></table>
+      <p id="readout" class="readout note" aria-live="polite">Выбраны 3 из 7 объектов: 2 верные единицы и 1 ложное срабатывание.</p>
+      <noscript><p class="note">JavaScript отключён: показан пример при τ = 0,25. Все формулы и график доступны.</p></noscript>
+    </div>
+  </div>
+  <p class="note"><strong>Равные оценки учитываем группой.</strong> Между концами оранжевого отрезка нет решения, достижимого одним детерминированным порогом. Прямая соответствует усреднению при случайном выборе объектов внутри группы. <a href="https://www2.cs.uh.edu/~acl/cs6397/Doc/2006-PRL-An%20Intro%20to%20ROC%20analysis.pdf">Обоснование: Fawcett, раздел 5 (PDF)</a>.</p>
+</section>
+
+<section class="block auc-section" aria-labelledby="auc-title">
+  <h2 id="auc-title"><span class="num">04</span>Почему площадь равна качеству ранжирования?</h2>
+  <div class="grid">
+    <div>
+      <p>Берём пару: одну истинную единицу и один истинный ноль. За правильный порядок оценок даём 1 балл, за обратный — 0, за равенство — ½. AUC — средний балл по всем <span class="math">P · N</span> парам.</p>
+      <div class="eq small"><div>h(a, b) = 𝟙[a &gt; b] + ½𝟙[a = b],</div><div>AUC = <span class="frac"><span>1</span><span>P · N</span></span> ∑<sub>i:yᵢ=1</sub> ∑<sub>j:yⱼ=0</sub> h(s<sub>i</sub>, s<sub>j</sub>).</div></div>
+      <p>При шаге вправо ширина равна <span class="math">1/N</span>, высота — доле уже пройденных единиц. Площадь этого прямоугольника считает выигранные пары; диагональ при равенстве добавляет половину соответствующих ячеек.</p>
+      <div class="eq result small"><div>AUC = Pr(S<sub>+</sub> &gt; S<sub>−</sub>) + ½ Pr(S<sub>+</sub> = S<sub>−</sub>).</div></div>
+      <p class="note">S<sub>+</sub> и S<sub>−</sub> — оценки независимо выбранных объектов разных классов. На конечной выборке выбираем их равномерно. <a href="https://alexanderdyakonov.wordpress.com/2017/07/28/auc-roc-площадь-под-кривой-ошибок/comment-page-1/">Парная интерпретация в статье</a>.</p>
+    </div>
+    <div>
+      <table class="pair-table"><caption>Все 12 пар: строки — единицы, столбцы — нули; числа внутри — баллы за порядок.</caption><thead><tr><th scope="col">s<sub>+</sub> ↓ / s<sub>−</sub> →</th><th scope="col">0,5</th><th scope="col">0,2</th><th scope="col">0,1</th><th scope="col">0,0</th></tr></thead><tbody><tr><th scope="row">0,6</th><td class="win">1</td><td class="win">1</td><td class="win">1</td><td class="win">1</td></tr><tr><th scope="row">0,3</th><td class="loss">0</td><td class="win">1</td><td class="win">1</td><td class="win">1</td></tr><tr><th scope="row">0,2</th><td class="loss">0</td><td class="half">½</td><td class="win">1</td><td class="win">1</td></tr></tbody></table>
+      <div class="eq result"><div>AUC = <span class="frac"><span>4 + 3 + 2,5</span><span>3 · 4</span></span> = <span class="frac"><span>19</span><span>24</span></span> ≈ 0,792.</div></div>
+      <p class="note">Геометрическая проверка — сумма площадей трапеций между соседними точками:</p>
+      <div class="eq small"><div>AUC = ∑<sub>r</sub> (FPR<sub>r+1</sub> − FPR<sub>r</sub>)</div><div>× <span class="frac"><span>TPR<sub>r</sub> + TPR<sub>r+1</sub></span><span>2</span></span>.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="block grid" aria-label="Интерпретация и ограничения">
+  <div>
+    <h2><span class="num">05</span>Как читать результат</h2>
+    <table><thead><tr><th scope="col">AUC</th><th scope="col">Смысл</th></tr></thead><tbody><tr><th scope="row">1</th><td>Все единицы строго выше всех нулей.</td></tr><tr><th scope="row">0,5</th><td>Средний парный балл как у случайного ранжирования.</td></tr><tr><th scope="row">0</th><td>Все единицы строго ниже всех нулей.</td></tr></tbody></table>
+    <p>Диагональ <span class="math">TPR = FPR</span> — ориентир случайного ранжирования. На небольшой выборке случайная кривая может заметно отклоняться от неё. AUC = 0,5 само по себе не доказывает случайность модели.</p>
+    <p>Удобное преобразование: <span class="math">Gini = 2 · AUC − 1</span>. Для примера <span class="math">Gini = 7/12 ≈ 0,583</span>. <a class="note" href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html">Связь AUC и Gini</a>.</p>
+    <p><strong>Высокая AUC не выбирает порог.</strong> Для решения нужны допустимое число ложных срабатываний или цена ошибок. Особенно важен нужный участок ROC, если кривые моделей пересекаются.</p>
+  </div>
+  <div>
+    <h2><span class="num">06</span>Что AUC не измеряет</h2>
+    <p><strong>Это не accuracy.</strong> В примере при <span class="math">τ = 0,25</span> accuracy равна <span class="math">(2 + 3)/7 ≈ 0,714</span>, тогда как AUC ≈ 0,792. Первая считает объекты после выбора порога, вторая сравнивает пары.</p>
+    <p><strong>Это не качество вероятностей.</strong> Строго возрастающее преобразование оценок сохраняет порядок и AUC, но может изменить кросс-энтропию. Например, для пары <span class="math">y = (0, 1)</span> оценки <span class="math">(0,1; 0,9)</span> и <span class="math">(0,8; 0,9)</span> обе дают AUC = 1, но разные log loss.</p>
+    <p><strong>Дисбаланс требует контекста.</strong> При неизменных распределениях оценок внутри классов смена доли классов не меняет ROC. Однако число ложных срабатываний равно <span class="math">FP = FPR · N</span>: даже малая FPR может дать много ошибок.</p>
+    <p class="note">Дополнение к статье: при 10 000 нулей, 100 единиц, FPR = 0,01 и TPR = 0,8 получаем FP = 100, TP = 80 и precision ≈ 0,444. Метрики отвечают на разные вопросы. <a href="https://scikit-learn.org/stable/modules/model_evaluation.html#roc-metrics">ROC и метрики классификации</a>.</p>
+  </div>
+</section>
+<p class="result takeaway"><strong>Запомнить:</strong> порог задаёт точку, ROC — все варианты порога, AUC — качество взаимного порядка двух классов.</p>
+<footer>Для ROC нужны оба класса. Оценивать модель следует на отложенных данных; для AUC используйте исходные оценки, сохраняя информацию о ранжировании. Продолжение темы: <a href="logistic-regression-cheatsheet.html">логистическая регрессия, кросс-энтропия и KL</a>.</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const slider = document.getElementById('threshold');
+  const rows = Array.from(document.querySelectorAll('#objects tr'));
+  const decimal = value => value.toFixed(2).replace('.', ',');
+  function update() {
+    const threshold = Number(slider.value);
+    const counts = { TP:0, FN:0, FP:0, TN:0 };
+    for (const row of rows) {
+      const positive = Number(row.dataset.score) >= threshold;
+      const actual = Number(row.dataset.label) === 1;
+      const outcome = actual ? (positive ? 'TP' : 'FN') : (positive ? 'FP' : 'TN');
+      counts[outcome] += 1;
+      row.classList.toggle('chosen', positive);
+      row.querySelector('.pred').textContent = positive ? '1' : '0';
+      row.querySelector('.outcome').textContent = outcome;
+    }
+    const fpr = counts.FP / 4;
+    const tpr = counts.TP / 3;
+    const x = 64 + 360 * fpr;
+    const y = 390 - 360 * tpr;
+    document.getElementById('point').setAttribute('cx', x);
+    document.getElementById('point').setAttribute('cy', y);
+    document.getElementById('guides').setAttribute('d', `M64 ${y}H${x}V390`);
+    document.getElementById('threshold-value').textContent = decimal(threshold);
+    document.getElementById('fpr').textContent = `${counts.FP}/4 = ${decimal(fpr)}`;
+    document.getElementById('tpr').textContent = `${counts.TP}/3 ${counts.TP % 3 ? '≈' : '='} ${decimal(tpr)}`;
+    for (const [key,value] of Object.entries(counts)) {
+      document.getElementById(key.toLowerCase()).textContent = `${key} = ${value}`;
+    }
+    document.getElementById('readout').textContent = `Выбрано объектов: ${counts.TP + counts.FP} из 7. Верно найдено единиц: ${counts.TP}; ложных срабатываний: ${counts.FP}.`;
+    document.getElementById('roc-desc').textContent = `При пороге ${decimal(threshold)}: FPR ${decimal(fpr)}, TPR ${decimal(tpr)}. Площадь под всей кривой: 19/24. Оценки 0,2 учитываются одной группой.`;
+  }
+  slider.addEventListener('input', update);
+  for (const button of document.querySelectorAll('[data-threshold]')) {
+    button.addEventListener('click', () => { slider.value = button.dataset.threshold; update(); });
+  }
+  document.getElementById('print').addEventListener('click', () => window.print());
+  update();
+})();
+</script>
+</body>
+</html>

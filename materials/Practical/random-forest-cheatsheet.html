@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Случайный лес · Интерактивная шпаргалка</title>
+<style>
+:root{color-scheme:light;--ink:#19342f;--muted:#49645c;--green:#006749;--mint:#e8f4e8;--paper:#fffefa;--line:#cfdbd0;--gold:#865019;--sand:#fff2d9;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:#eaf0e9}main{max-width:1080px;margin:26px auto;padding:30px 38px;background:var(--paper);border:1px solid var(--line);border-radius:16px}header{padding-bottom:17px;border-bottom:2px solid var(--ink)}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.2rem,5vw,3.8rem);line-height:1.06;letter-spacing:-.055em;margin:12px 0}h2{font-size:1.48rem;letter-spacing:-.03em;line-height:1.22}h3{font-size:1.03rem;margin-bottom:5px}
+header p{max-width:76ch}.top,.head,.controls,.choice{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.top,.small,footer{color:var(--muted);font-size:.85rem}.source{margin-top:.5em}a{color:var(--green);text-underline-offset:2px}button,select,input{font:inherit}
+button,select{background:var(--paper);color:var(--ink);border:1px solid #98afa0;border-radius:6px;padding:5px 9px;font-size:.9rem}button{cursor:pointer}button:hover{background:var(--mint)}:focus-visible{outline:3px solid #1d6598;outline-offset:3px}input[type=range]{accent-color:var(--green);width:120px;vertical-align:middle}output{font-weight:700}
+.ref p,.ref td{font-size:.92rem}.lab{border:1px solid var(--line);border-radius:12px;overflow:hidden}.head,.controls,.labrow{padding:13px 18px}.head{background:#eaf2e7}.controls{justify-content:flex-start;gap:12px 25px;border-bottom:1px solid var(--line)}label{display:inline-flex;align-items:center;gap:7px;font-size:.88rem}.labrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}.pane{min-width:0}.pane+.pane{border-left:1px solid var(--line);padding-left:18px}.labrow+.labrow{border-top:1px solid var(--line)}.info{margin:6px 0}.choice{justify-content:flex-start;margin-bottom:7px}.choice h3{margin:0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{border-bottom:1px solid var(--line);padding:5px 7px;text-align:left}.data{font-size:.84rem}.data td,.data thead th{text-align:center}.data th:first-child{text-align:left}.data th{font-weight:600}.data .bag{background:var(--mint);color:var(--green)}.data .absent{background:var(--sand);color:#6b4516}.scroll{overflow-x:auto}.draws{letter-spacing:.025em;margin:5px 0}
+.steps{padding-left:1.4em;margin:7px 0;font-size:.9rem}.steps li+li{margin-top:5px}.steps li::marker{color:var(--green);font-weight:700}.calc{background:var(--mint);border-left:3px solid var(--green);border-radius:0 6px 6px 0;padding:8px 11px;margin-top:8px;font-variant-numeric:tabular-nums}.calc strong{color:var(--green)}.oob{border-color:var(--gold);background:var(--sand)}.oob strong{color:#6b4516}.trees{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}.tree{min-width:47px;font-size:.77rem;line-height:1.2;text-align:center;padding:6px 5px}.tree span{display:block}.tree b{display:block;margin-top:3px}.tree[aria-pressed=true]{background:var(--green);border-color:var(--green);color:white}
+.reading{display:grid;grid-template-columns:1fr 1fr;gap:23px;margin:24px 0}.reading p{margin-top:7px}.formula{font:1.1rem/1.5 "Cambria Math",Georgia,serif}.ref{border-top:2px solid var(--ink);padding-top:15px}.ref table{margin:9px 0}.ref tbody th{font-weight:600;font-size:.83rem}.ref thead th{font-size:.84rem;color:var(--muted)}code{font-size:.92em;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);margin-top:16px;padding-top:10px}
+@media(max-width:750px){main{margin:0;padding:21px 15px;border:0;border-radius:0}.labrow,.reading{grid-template-columns:minmax(0,1fr);gap:13px}.pane+.pane{border-left:0;border-top:1px solid var(--line);padding:13px 0 0}.head,.controls,.labrow{padding:12px}.data td,.data th{padding:4px}.ref th,.ref td{padding:5px 3px}.ref td{font-size:.85rem}label{flex-wrap:wrap}}
+@media print{@page{size:A4 landscape;margin:9mm}body,main{background:white}main{max-width:none;border:0;margin:0;padding:0;font-size:10pt}h1{font-size:24pt;margin:5px 0}h2{font-size:15pt}.top button,input[type=range]{display:none}.labrow,.reading{grid-template-columns:1fr 1fr}.ref td,.ref p{font-size:9pt}.controls,.head,.labrow{padding:7px 12px}.labrow,.reading,.ref tr{break-inside:avoid}.lab{overflow:visible}.calc,.tree,.bag,.absent{print-color-adjust:exact;-webkit-print-color-adjust:exact}.reading{margin:14px 0}.scroll{overflow:visible}.tree{padding:3px 4px}.ref th,.ref td{padding:3px 5px}}
+.construction{margin:22px 0 26px}.construction>.info{max-width:83ch}
+.recipe{margin:16px 0 0;padding-left:1.9em;max-width:88ch}
+.recipe li{padding-left:.28em;margin:0 0 17px}.recipe li::marker{color:var(--green);font-weight:750}
+.recipe p{font-size:.94rem;margin:5px 0}.recipe .formula{font-size:1.08rem}
+.worked{padding:6px 10px;background:var(--mint);border-left:2px solid var(--green)}
+.split-example{font-size:.86rem;margin:9px 0}.split-example caption{text-align:left;color:var(--muted);margin-bottom:3px}.split-example th,.split-example td{vertical-align:top}
+@media(max-width:750px){.recipe{padding-left:1.35em}.split-example{min-width:500px}}
+@media print{.recipe{max-width:none}.recipe p{font-size:9pt}.recipe li{margin-bottom:7px;break-inside:avoid}.recipe h3{break-after:avoid}.split-example{min-width:0}.worked{print-color-adjust:exact;-webkit-print-color-adjust:exact}}
+</style>
+</head>
+<body><main>
+<header><div class="top"><span>Машинное обучение · Ансамбли деревьев</span><button type="button" id="print">Печать / PDF</button></div>
+<h1>Случайный лес</h1>
+<p>Одно дерево может изменить первый вопрос из-за нескольких новых наблюдений. Лес обучает много деревьев на разных наборах объектов и признаков. Когда их ошибки различаются, усреднение делает прогноз устойчивее.</p>
+<p class="source small">По статье Александра Дьяконова <a href="https://alexanderdyakonov.wordpress.com/2016/11/14/случайный-лес-random-forest/">«Случайный лес (Random Forest)»</a>, 2016.</p>
+</header>
+<section class="construction" aria-labelledby="construction-title">
+<h2 id="construction-title">Как построить случайный лес</h2>
+<p class="info">Проследим обучение от исходной таблицы до готового прогноза на тех же восьми деталях, что и в <a href="#labtitle">интерактивном примере</a>. Для численного разбора возьмём начальные настройки.</p>
+<ol class="recipe">
+<li><h3>Задать задачу и параметры леса</h3>
+<p>Одна строка таблицы — одна деталь. Длина и масса образуют вектор признаков <i>x</i>. По результату испытания получаем ответ <i>y</i>. Для классификации это метка 1, если деталь выдержала 30 Н, и 0 в остальных случаях. Для регрессии ответом служит сама нагрузка до поломки.</p>
+<p class="worked">Построим <b>B = 5 деревьев</b>. В каждом узле будем рассматривать <b>m = 1</b> случайно выбранный признак из двух. Максимальная глубина равна 2, если считать глубину корня нулевой.</p></li>
+<li><h3>Набрать обучающие строки для первого дерева</h3>
+<p>Равновероятно выбираем одну строку из восьми, записываем её вместе с ответом и возвращаем в общий набор. После восьми таких извлечений получается бутстрепная выборка длины 8. Повторные попадания учитываются при подсчёте ошибок и прогнозов листьев.</p>
+<p class="worked">Дереву №1 достались <b>E, E, B, A, H, G, D, A</b>. Деталь E дважды вносит метку 1, H — ещё одну. В корне три единицы и пять нулей. Детали C и F остались вне выборки этого дерева и подходят для его OOB-проверки.</p></li>
+<li><h3>Выбрать признаки и подготовить вопросы в корне</h3>
+<p>В текущем узле случайно выбираем m различных признаков. Для каждого сортируем его различные значения среди попавших сюда строк. Между соседними значениями берём середину t и проверяем вопрос «признак ≤ t?». При ответе «да» строка идёт влево, при ответе «нет» — вправо. Если задан минимальный размер листа, сразу отбрасываем пороги со слишком маленьким потомком.</p>
+<p class="worked">В корне дерева №1 выпала <b>масса</b>. Её различные значения равны 5, 6, 7, 9, 11 и 12 г. Значит, есть пять кандидатов в пороги — 5,5; 6,5; 8; 10 и 11,5 г.</p></li>
+<li><h3>Посчитать выигрыш и сохранить лучший вопрос</h3>
+<p>Обозначим через I неоднородность ответов в узле. Для каждого порога вычисляем I отдельно у левого и правого потомков. Вес каждого потомка равен его доле строк в родительском узле, включая повторы. Выбираем признак и порог с максимальным уменьшением неоднородности.</p>
+<p class="formula">Δ = I(родитель) − [(n<sub>L</sub>/n) I(L) + (n<sub>R</sub>/n) I(R)].</p>
+<p>Для двух классов критерий Джини равен 2p(1 − p), где p — доля единиц. В корне получаем 2 · (3/8) · (5/8) = 0,46875. Сравним два из пяти порогов.</p>
+<div class="scroll"><table class="split-example"><caption>Состав групп и выигрыш для дерева №1</caption>
+<thead><tr><th scope="col">Порог по массе</th><th scope="col">Слева (≤)</th><th scope="col">Справа (&gt;)</th><th scope="col">Взвешенный I</th><th scope="col">Выигрыш Δ</th></tr></thead>
+<tbody><tr><th scope="row">8 г</th><td>0 единиц из 4</td><td>3 единицы из 4</td><td>0,1875</td><td>0,28125</td></tr>
+<tr><th scope="row">10 г</th><td>0 единиц из 5</td><td>3 единицы из 3</td><td>0</td><td>0,46875</td></tr></tbody></table></div>
+<p>При пороге 10 г каждый потомок содержит один класс. Джини уже равен нулю, поэтому это максимально возможный выигрыш. В узле сохраняем вопрос «масса ≤ 10 г?». В режиме регрессии по той же схеме сравниваем средние квадраты отклонений нагрузки от среднего внутри каждой группы.</p></li>
+<li><h3>Вырастить ветви и записать прогнозы листьев</h3>
+<p>Для каждого потомка повторяем поиск на строках, дошедших до него. Признаки разыгрываем заново для каждого узла. В учебном лесе ветвь заканчивается, когда все ответы совпали, достигнут предел глубины или ни один допустимый порог не даёт положительного выигрыша.</p>
+<p class="worked">У дерева №1 оба потомка сразу становятся листьями. Если новая деталь весит 8,5 г, она идёт влево и получает оценку вероятности класса 1, равную <b>0/5 = 0</b>. В правом листе эта оценка равна 3/3 = 1. В регрессии с MSE лист хранит среднюю нагрузку своих обучающих деталей.</p></li>
+<li><h3>Повторить обучение и объединить прогнозы</h3>
+<p>Для каждого следующего дерева начинаем с полной исходной таблицы, набираем свою бутстрепную выборку и заново строим узлы. Деревья можно обучать параллельно. После обучения пропускаем один и тот же новый объект через все B деревьев.</p>
+<p>В регрессии прогноз леса — среднее численных прогнозов. Для классификации Дьяконов описывает голосование метками. В scikit-learn и в этом примере лес усредняет оценки вероятностей каждого класса и выбирает класс с наибольшим средним. <a href="https://scikit-learn.org/stable/modules/ensemble.html#random-forests">Описание реализации</a>.</p>
+<p class="worked">Для новой детали длиной 14 мм и массой 8,5 г пять деревьев дают вероятности класса 1, равные 0; 0; 0; 0,5 и 1. Среднее равно <b>(0 + 0 + 0 + 0,5 + 1) / 5 = 0,3</b>. На класс 0 приходится 0,7, поэтому итоговый прогноз — класс 0.</p></li>
+</ol>
+</section>
+
+<section class="lab" aria-labelledby="labtitle"><div class="head"><h2 id="labtitle">Соберите лес для прогноза прочности</h2>
+<label for="task">Задача <select id="task"><option value="class">Классификация</option><option value="reg">Регрессия</option></select></label></div>
+<div class="controls"><label for="size">Деревьев <output id="count" for="size">5</output><input id="size" type="range" min="1" max="15" step="1" value="5"></label>
+<label for="features">Признаков на узел <select id="features"><option value="1">1 из 2</option><option value="2">2 из 2</option></select></label>
+<span class="small">Фиксированная жеребьёвка · глубина до 2</span></div>
+<noscript><p>Включите JavaScript для расчёта учебного леса. Описание алгоритма и формулы доступны ниже.</p></noscript>
+<div class="labrow">
+<div class="pane"><h3>Какие данные видит дерево <span id="bagNumber"></span></h3>
+<p class="small">Восемь учебных деталей испытали до поломки. Класс 1 означает, что деталь выдержала нагрузку не менее 30 Н.</p>
+<div class="scroll"><table class="data" id="data" aria-label="Обучающие детали и число попаданий в выборку выбранного дерева"></table></div>
+<p class="draws small" id="bagInfo"></p>
+</div>
+<div class="pane"><h3>Путь новой детали по дереву <span id="pathNumber"></span></h3>
+<p class="small">Длина новой детали 14 мм, масса 8,5 г. В каждом узле видны доступные признаки и выбранный вопрос.</p>
+<ol class="steps" id="path"></ol><p class="calc" id="leaf"></p>
+</div></div>
+<div class="labrow">
+<div class="pane"><h3>Что предсказывает весь лес</h3><p class="small">Каждая кнопка показывает ответ одного дерева для новой детали. Выберите дерево, чтобы увидеть его выборку и путь выше.</p>
+<div id="trees" class="trees" role="group" aria-label="Деревья и их прогнозы"></div><p class="calc" id="aggregate" aria-live="polite"></p>
+</div>
+<div class="pane"><div class="choice"><h3>Проверка вне бутстрепа</h3><label for="held">Деталь <select id="held"></select></label></div>
+<p class="small">Для выбранной обучающей детали берём только деревья, в чью выборку она ни разу не попала. Каждое из них получает признаки этой детали.</p>
+<p class="small info" id="eligible"></p><p class="calc oob" id="oob" aria-live="polite"></p><p class="small info" id="coverage"></p>
+</div></div></section>
+
+<section class="reading" aria-label="Объяснения к эксперименту">
+<div><h2>Почему помогает усреднение</h2>
+<p>Пусть в фиксированной точке x численные ответы каждого из B деревьев имеют дисперсию σ², а корреляция любой пары равна ρ. В дисперсию среднего входят B собственных дисперсий и B(B − 1) ковариаций ρσ². Делим сумму на B² и получаем</p>
+<p class="formula">Var(среднего) = σ² [ρ + (1 − ρ)/B].</p>
+<p>При ρ = 0 дисперсия уменьшается в B раз. При ρ = 1 все деревья меняются согласованно, и дисперсия сохраняется. Случайный подбор признаков помогает деревьям находить разные правила. Слишком узкий набор кандидатов может лишить отдельное дерево полезного признака.</p></div>
+<div><h2>Откуда берутся 36,8% OOB</h2>
+<p>При одном равновероятном извлечении шанс пропустить конкретную строку равен 1 − 1/n. Чтобы она осталась вне выборки дерева, её нужно пропустить при всех n независимых извлечениях.</p>
+<p class="formula">P(строка вне выборки) = (1 − 1/n)<sup>n</sup> → 1/e ≈ 0,368.</p>
+<p>Для восьми деталей шанс равен (7/8)<sup>8</sup> ≈ 34,4%. У каждой строки свой набор OOB-деревьев. Сначала объединяем их прогнозы для строки, затем считаем метрику по строкам с прогнозом. При малом B таких строк может быть мало. <a href="https://www.stat.berkeley.edu/~breiman/RandomForests/cc_home.htm">OOB в описании Бреймана и Катлер</a>.</p></div>
+</section>
+<section class="ref"><h2>Какие параметры меняют результат</h2>
+<table><thead><tr><th scope="col">Параметр</th><th scope="col">Что меняется при обучении</th></tr></thead><tbody>
+<tr><th scope="row"><code>n_estimators</code></th><td>Больше деревьев дают более стабильное среднее и увеличивают время расчёта. На графиках в статье качество на контроле выходит на плато. На конкретной выборке метрика может колебаться при добавлении дерева.</td></tr>
+<tr><th scope="row"><code>max_features</code></th><td>Больше кандидатов в узле дают больше шансов найти сильный признак. Если он часто один и тот же, деревья строят более похожие разбиения. Сравнивайте варианты при достаточно большом числе деревьев.</td></tr>
+<tr><th scope="row"><code>bootstrap</code>, <code>max_samples</code></th><td>Первый включает выборку с возвращением, второй задаёт число извлечений для дерева. При b извлечениях из n строк вероятность пропуска равна (1 − 1/n)<sup>b</sup>.</td></tr>
+<tr><th scope="row"><code>max_depth</code>, <code>min_samples_leaf</code></th><td>Ограничение глубины и больший минимум объектов в листе сглаживают прогноз. Если лист слишком крупный, дерево объединит объекты с разными ответами.</td></tr>
+<tr><th scope="row"><code>min_samples_split</code>, <code>criterion</code></th><td>Первый задаёт минимальный размер узла для попытки разбиения. Критерий сравнивает допустимые пороги. В примере используются Джини для классов и MSE для численных ответов.</td></tr>
+</tbody></table>
+<p><strong>Как читать эксперименты из статьи.</strong> Дьяконов сравнивал параметры по пяти фолдам. Для своей задачи сравнивайте настройки на одинаковых разбиениях и по одной целевой метрике. OOB подходит для быстрой внутренней оценки при независимых наблюдениях. Для прогноза будущего контроль должен учитывать порядок времени.</p>
+<p class="source small">Параметры в современной версии scikit-learn описаны в документации к <a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestClassifier.html">RandomForestClassifier</a> и <a href="https://scikit-learn.org/stable/modules/generated/sklearn.ensemble.RandomForestRegressor.html">RandomForestRegressor</a>.</p>
+</section>
+<footer>См. также <a href="decision-trees-cheatsheet.html">как одно дерево выбирает порог и прогноз листа</a>. Данные и эксперимент с деталями составлены для этой шпаргалки.</footer>
+</main>
+<script>
+'use strict';
+const lengths = [10, 11, 12, 13, 14, 15, 16, 17];
+const masses = [6, 9, 10, 7, 12, 8, 5, 11];
+const loads = [18, 25, 34, 22, 38, 40, 29, 45];
+const data = loads.map((load, i) => ({
+  id: String.fromCharCode(65 + i), x: [lengths[i], masses[i]], load, label: Number(load >= 30)
+}));
+const query = [14, 8.5];
+const names = ['длина', 'масса'];
+const units = ['мм', 'г'];
+const el = id => document.getElementById(id);
+const fmt = value => value.toLocaleString('ru-RU', {maximumFractionDigits: 3});
+const mean = values => values.reduce((sum, value) => sum + value, 0) / values.length;
+const percent = value => fmt(100 * value) + '%';
+const vote = probability => Number(probability > .5);
+const show = (value, task) => task === 'class' ? fmt(value) : fmt(value) + ' Н';
+let selectedTree = 0;
+
+function generator(seed) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let bits = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    bits ^= bits + Math.imul(bits ^ (bits >>> 7), bits | 61);
+    return ((bits ^ (bits >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function nodeStats(rows, task) {
+  const ys = rows.map(row => task === 'class' ? row.label : row.load);
+  const prediction = mean(ys);
+  const error = task === 'class' ? 2 * prediction * (1 - prediction) : mean(ys.map(y => (y - prediction) ** 2));
+  return {prediction, error, rows};
+}
+function fitNode(rows, task, featureCount, random, depth = 0) {
+  const node = nodeStats(rows, task);
+  if (depth === 2 || node.error === 0) return node;
+  const first = Math.floor(2 * random());
+  const features = featureCount === 1 ? [first] : [first, 1 - first];
+  let best, bestError = node.error;
+  for (const feature of features) {
+    const distinct = [...new Set(rows.map(row => row.x[feature]))].sort((a, b) => a - b);
+    for (let i = 1; i < distinct.length; i++) {
+      const cut = (distinct[i - 1] + distinct[i]) / 2;
+      const left = rows.filter(row => row.x[feature] <= cut);
+      const right = rows.filter(row => row.x[feature] > cut);
+      const after = (left.length * nodeStats(left, task).error + right.length * nodeStats(right, task).error) / rows.length;
+      if (after < bestError - 1e-12) {
+        bestError = after;
+        best = {feature, cut, left, right};
+      }
+    }
+  }
+  if (best) {
+    node.split = {features, feature: best.feature, cut: best.cut,
+      left: fitNode(best.left, task, featureCount, random, depth + 1),
+      right: fitNode(best.right, task, featureCount, random, depth + 1)};
+  }
+  return node;
+}
+function train(treeIndex, task, featureCount) {
+  // Раздельные потоки сохраняют выборку дерева при смене числа признаков.
+  const seed = Math.imul(treeIndex + 1, 2654435761) >>> 0;
+  const draw = generator(seed + 47);
+  const bag = Array.from({length: data.length}, () => data[Math.floor(draw() * data.length)]);
+  return {bag, used: new Set(bag), root: fitNode(bag, task, featureCount, generator(seed + 199))};
+}
+function visit(root, x) {
+  let leaf = root;
+  const path = [];
+  while (leaf.split) {
+    const split = leaf.split;
+    const left = x[split.feature] <= split.cut;
+    path.push({split, left});
+    leaf = left ? split.left : split.right;
+  }
+  return {leaf, path};
+}
+function oobResult(row, forest) {
+  const predictions = [];
+  forest.forEach((tree, i) => {
+    if (!tree.used.has(row)) predictions.push({number: i + 1, value: visit(tree.root, row.x).leaf.prediction});
+  });
+  return {predictions, value: predictions.length ? mean(predictions.map(p => p.value)) : null};
+}
+function showBag(tree, task) {
+  const copies = data.map(row => tree.bag.filter(other => other === row).length);
+  const source = [
+    ['Длина, мм', lengths], ['Масса, г', masses],
+    task === 'class' ? ['Класс', data.map(row => row.label)] : ['Нагрузка, Н', loads],
+    ['Копий', copies]
+  ];
+  const header = '<thead><tr><th scope="col">Деталь</th>' + data.map(row => '<th scope="col">' + row.id + '</th>').join('') + '</tr></thead>';
+  const body = source.map(([name, values]) => '<tr><th scope="row">' + name + '</th>' +
+    values.map(v => '<td class="' + (name === 'Копий' ? (v ? 'bag' : 'absent') : '') + '">' + v + '</td>').join('') + '</tr>');
+  el('data').innerHTML = header + '<tbody>' + body.join('') + '</tbody>';
+  el('bagInfo').textContent = 'Вытянуты ' + tree.bag.map(row => row.id).join(' · ') + '. Различных деталей ' + tree.used.size + ' из 8.';
+}
+function render() {
+  const count = Number(el('size').value), task = el('task').value;
+  const featureCount = Number(el('features').value);
+  const forest = Array.from({length:count}, (_, i) => train(i, task, featureCount));
+  selectedTree = Math.min(selectedTree, count - 1);
+  const tree = forest[selectedTree], result = visit(tree.root, query);
+  el('count').textContent = count;
+  el('bagNumber').textContent = el('pathNumber').textContent = '№' + (selectedTree + 1);
+  showBag(tree, task);
+  const path = result.path.map(({split, left}) => {
+    const f = split.feature;
+    return '<li>Кандидаты — ' + split.features.map(i => names[i]).join(', ') + '. Проверяем «' +
+      names[f] + ' ≤ ' + fmt(split.cut) + ' ' + units[f] + '?» При значении ' + fmt(query[f]) + ' идём ' + (left ? 'влево' : 'вправо') + '.</li>';
+  });
+  el('path').innerHTML = path.join('') || '<li>Корень уже служит листом.</li>';
+  const leafRows = result.leaf.rows;
+  const detail = task === 'class' ? 'Единиц ' + leafRows.filter(row => row.label).length + ' из ' + leafRows.length + '. Вероятность класса 1' :
+    'Среднее по нагрузкам (' + leafRows.map(row => row.load).join(' + ') + ') / ' + leafRows.length;
+  el('leaf').innerHTML = detail + ' = <strong>' + show(result.leaf.prediction, task) + '</strong>.';
+  const outputs = forest.map(t => visit(t.root, query).leaf.prediction);
+  const buttons = el('trees');
+  while (buttons.children.length > count) buttons.lastElementChild.remove();
+  outputs.forEach((value, i) => {
+    let button = buttons.children[i];
+    if (!button) {
+      button = document.createElement('button'); button.type = 'button'; button.className = 'tree';
+      button.addEventListener('click', () => { selectedTree = i; render(); });
+      buttons.append(button);
+    }
+    button.setAttribute('aria-pressed', String(selectedTree === i));
+    button.setAttribute('aria-label', 'Дерево ' + (i + 1) + ', прогноз ' + show(value, task));
+    button.innerHTML = '<span>№' + (i + 1) + '</span><b>' + show(value, task) + '</b>';
+  });
+  const prediction = mean(outputs);
+  el('aggregate').innerHTML = task === 'class'
+    ? 'Средняя вероятность класса 1 ≈ <strong>' + fmt(prediction) + '</strong>. Прогноз леса — <strong>класс ' + vote(prediction) + '</strong>. При равенстве вероятностей выбираем класс 0.'
+    : 'Средняя предсказанная нагрузка по всем деревьям ≈ <strong>' + show(prediction, task) + '</strong>.';
+  const rowIndex = Number(el('held').value), row = data[rowIndex];
+  const oobs = data.map(r => oobResult(r, forest));
+  const held = oobs[rowIndex];
+  el('eligible').textContent = held.predictions.length ? 'Ответы для ' + row.id + ' от OOB-деревьев: ' +
+    held.predictions.map(p => '№' + p.number + ' → ' + show(p.value, task)).join(' · ') + '.' :
+    'Деталь ' + row.id + ' попала в выборку каждого из ' + count + ' деревьев.';
+  const truth = task === 'class' ? 'Известный класс ' + row.label : 'Измерено ' + row.load + ' Н';
+  let estimate = 'OOB-прогноз пока отсутствует';
+  if (held.value !== null) estimate = task === 'class' ? 'Средняя OOB-вероятность ≈ ' + fmt(held.value) + ', класс ' + vote(held.value) : 'Средний OOB-прогноз ≈ ' + show(held.value, task);
+  el('oob').innerHTML = '<strong>' + estimate + '.</strong> ' + truth + '.';
+  const covered = oobs.map((o, i) => ({value:o.value, row:data[i]})).filter(o => o.value !== null);
+  let metric = 'Добавьте деревья, чтобы получить оценку.';
+  if (covered.length) {
+    if (task === 'class') {
+      const correct = covered.filter(o => vote(o.value) === o.row.label).length;
+      metric = 'OOB accuracy = ' + correct + '/' + covered.length + ' ≈ ' + percent(correct / covered.length) + '.';
+    } else {
+      metric = 'OOB MAE ≈ ' + show(mean(covered.map(o => Math.abs(o.value - o.row.load))), task) + '.';
+    }
+  }
+  el('coverage').textContent = 'По всей выборке OOB-прогноз есть у ' + covered.length + ' из 8 деталей. ' + metric;
+}
+for (const [i, row] of data.entries()) el('held').add(new Option(row.id, i));
+el('held').value = '2';
+el('size').addEventListener('input', render);
+for (const id of ['task','features','held']) el(id).addEventListener('change', render);
+el('print').addEventListener('click', () => window.print());
+render();
+</script>
+</body></html>

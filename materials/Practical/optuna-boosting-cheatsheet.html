@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подбор гиперпараметров бустинга с Optuna · Шпаргалка</title>
+<style>
+:root{color-scheme:light;--ink:#173530;--muted:#49635b;--green:#006950;--pale:#eaf3e9;--line:#c6d7cc;--orange:#a8501a;--paper:#fffefa;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#edf0e9}main{max-width:1100px;margin:24px auto;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:30px 38px}
+header{border-bottom:2px solid var(--ink);padding-bottom:15px}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(2rem,4.6vw,3.45rem);line-height:1.08;letter-spacing:-.05em;margin:12px 0}h2{font-size:1.48rem;letter-spacing:-.025em;line-height:1.22;margin-bottom:10px}h3{font-size:1rem;margin:0 0 5px}p+p{margin-top:7px}.top,.controls,.legend,.sectionhead{display:flex;align-items:center;gap:9px 17px;flex-wrap:wrap}.top,.sectionhead{justify-content:space-between}.small,.top,.legend,footer{font-size:.84rem;color:var(--muted)}.lead{max-width:84ch}.cols,.labcols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}section{margin:22px 0}a{color:var(--green);text-underline-offset:3px}
+code,kbd{font-family:ui-monospace,Menlo,monospace;font-size:.91em;overflow-wrap:anywhere}.eq{font:1.12rem/1.6 Georgia,serif}.hint{background:var(--pale);border-left:3px solid var(--green);padding:8px 12px;margin-top:10px;border-radius:0 6px 6px 0}
+ol{padding-left:1.4em;margin:5px 0}li+li{margin-top:5px}li::marker{color:var(--green);font-weight:700}
+.lab{padding:17px 18px;background:#f6f9f3;border:1px solid var(--line);border-radius:10px}.labcols{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px;margin-top:12px}.controls{margin-top:10px}.controls label{display:flex;align-items:center;gap:6px;font-size:.88rem}.controls input{width:clamp(100px,17vw,200px);accent-color:var(--green)}.legend{gap:12px;font-size:.78rem}.bullet,.dash{display:inline-block;vertical-align:middle;margin-right:4px}.bullet{border-radius:50%;width:9px;height:9px;background:var(--orange)}.dash{border-bottom:3px solid var(--green);width:22px}
+button{border:1px solid #8fa69b;color:var(--ink);font:inherit;font-size:.83rem;background:var(--paper);border-radius:6px;padding:5px 10px;cursor:pointer}button:hover,summary:hover{background:#e3efe5}button:disabled{opacity:.45;cursor:default}:focus-visible{outline:3px solid #236698;outline-offset:3px}
+.chart{display:block;width:100%;height:auto}.chart text{font:14px system-ui,sans-serif;fill:var(--muted)}.panel{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:12px}.live{display:grid;grid-template-columns:1fr 1fr;gap:6px}.metric{display:block;font-weight:700;font-size:1.28rem;color:var(--green);font-variant-numeric:tabular-nums}.params{margin-top:9px;font-size:.85rem}.params dt,.params dd{display:inline;margin:0}.params dd::after{content:"";display:block}.params dd{font-weight:650}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.9rem}td,th{padding:7px 9px;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--muted);background:#f0f5ef}.paramtable th:first-child{white-space:nowrap}caption{text-align:left;padding:0 0 7px}.walkthrough{border-top:2px solid var(--ink);padding-top:17px}
+pre{padding:14px 16px;background:#f2f5ef;border-radius:7px;overflow:auto;font-size:.83rem;line-height:1.5;tab-size:4}pre code{font:inherit;overflow-wrap:normal}details{border:1px solid var(--line);border-radius:7px;padding:10px 14px;margin-top:10px}summary{cursor:pointer;font-weight:650}.copy{display:flex;align-items:center;gap:12px;margin-top:10px}footer{border-top:1px solid var(--line);padding-top:10px}
+@media(max-width:760px){main{margin:0;padding:20px 15px;border:0;border-radius:0}.cols,.labcols{grid-template-columns:minmax(0,1fr);gap:16px}.lab{padding:12px}.paramtable{min-width:580px}}
+@media print{@page{size:A4;margin:10mm}body,main{background:white}main{max-width:none;margin:0;padding:0;border:0;font-size:10pt}button,.controls input,.copy{display:none}.top{display:none}h1{font-size:25pt}.cols,.labcols{grid-template-columns:1fr 1fr;gap:14px}.lab,li,tr{break-inside:avoid}.lab{print-color-adjust:exact}.chart text{font-size:17px}.scroll{overflow:visible}.paramtable{min-width:0}pre{white-space:pre-wrap;overflow:visible;font-size:8pt}details{break-inside:auto}section{margin:14px 0}}
+</style></head>
+<body><main>
+<header><div class="top"><span>Машинное обучение · по тетрадке Boosting.ipynb</span><button type="button" id="print">Печать / PDF</button></div>
+<h1>Подбор гиперпараметров бустинга с Optuna</h1>
+<p class="lead">Гиперпараметры задают до обучения модели. В тетрадке это, например, глубина деревьев и шаг бустинга. CatBoost с заданными настройками учится предсказывать цену, а Optuna сравнивает такие модели по качеству на отложенных примерах.</p>
+</header>
+
+<section class="cols" aria-label="Как работает поиск">
+<div><h2>Одна попытка от начала до конца</h2>
+<ol><li><strong>Задаём пространство поиска.</strong> Например, <code>suggest_int("depth", 2, 15)</code> просит у Optuna одну целую глубину в заданных границах.</li>
+<li><strong>Обучаем одну модель.</strong> Один <i>trial</i> — один набор гиперпараметров. Внутри вызова <code>objective(trial)</code> новый CatBoost сам строит все деревья и вычисляет значения в их листьях.</li>
+<li><strong>Возвращаем одно число.</strong> Предсказываем цены для validation и возвращаем R². Весь эксперимент называется <i>study</i>. При <code>direction="maximize"</code> запись с наибольшим R² становится лучшей.</li></ol>
+</div><div><h2>Сколько моделей будет обучено</h2>
+<p class="hint"><code>iterations=1000</code> задаёт число шагов бустинга внутри одной модели. <code>n_trials=30</code> задаёт до 30 запусков <code>objective</code>. В тетрадке также указан <code>timeout=5000</code> секунд. Он ограничивает запуск новых попыток, а уже начатая может закончиться позже.</p>
+</div></section>
+
+<section aria-labelledby="next-trial">
+<h2 id="next-trial">Как TPE выбирает набор для следующей попытки</h2>
+<ol>
+<li><strong>Собирает первые наблюдения.</strong> Когда поиск только начался, сравнивать ещё нечего. При стандартном <code>n_startup_trials=10</code> первые десять наборов выбираются случайно по заданным шкалам. После каждого обучения в журнале появляется пара «набор параметров, полученный R²».</li>
+<li><strong>Делит историю по качеству моделей.</strong> В тетрадке цель — максимизировать R². TPE выделяет небольшую группу попыток с самыми высокими R² и относит остальные ко второй группе. Одинаковый <code>learning_rate</code> может встретиться в обеих группах, ведь на R² влияют также глубина, число деревьев и другие настройки.</li>
+<li><strong>Сравнивает две группы.</strong> Представьте две сглаженные гистограммы <code>learning_rate</code>, у каждой площадь равна единице. Высота первой около значения <i>x</i> — это плотность ℓ(<i>x</i>) для лучших попыток, высота второй — плотность <i>g</i>(<i>x</i>) для остальных. Сглаживание позволяет оценить даже такое значение, которое ещё ни разу не пробовали.</li>
+<li><strong>Выбирает, что проверить.</strong> TPE случайно берёт несколько кандидатов из первого распределения и выбирает среди них значение с наибольшим отношением <strong>ℓ(<i>x</i>) / <i>g</i>(<i>x</i>)</strong>. Например, при равных высотах отношение равно 1. Там, где первая кривая вчетверо выше второй, отношение равно 4, и из этих двух кандидатов TPE предпочтёт второй.</li>
+</ol>
+<p class="hint">В независимом режиме TPE так выбирает каждый гиперпараметр по отдельности. В совместном режиме он сравнивает сразу сочетания параметров. В обоих случаях <code>objective</code> обучает один CatBoost с выбранным набором. Полученный R² пополняет историю для следующего шага. <a href="https://optuna.readthedocs.io/en/stable/reference/samplers/generated/optuna.samplers.TPESampler.html">Документация TPESampler</a>.</p>
+</section>
+
+<section class="lab" aria-labelledby="lab-title">
+<h2 id="lab-title">Пролистайте 30 попыток из Boosting.ipynb</h2>
+<p class="small">Точки и параметры взяты из сохранённого вывода тетрадки. Ползунок открывает историю по порядку. Ордината точки — R² одной попытки, зелёная линия — наибольший R² среди уже открытых.</p>
+<p><strong>Посмотрите переход от №9 к №10.</strong> Среди первых десяти лидировала №1 с <code>learning_rate</code> ≈ 0,0641, глубиной 11 и R² ≈ 0,87994. В №10 шаг оказался близким (0,0690), а глубина выросла до 15. Новый набор дал R² ≈ 0,87759. Предложение выглядело перспективным по истории, но его качество стало известно только после обучения.</p>
+<div class="controls"><label for="trial">Попытка № <output id="trialNo" for="trial">0</output><input id="trial" type="range" min="0" max="29" value="0" step="1"></label><button id="prev" type="button">Назад</button><button id="next" type="button">Вперёд</button><button id="finish" type="button">Показать итог</button><button id="goBest" type="button">К лучшей из открытых</button></div>
+<div class="labcols"><figure>
+<svg class="chart" viewBox="0 0 540 198" role="img" aria-labelledby="chartTitle chartDesc">
+<title id="chartTitle">R² по попыткам и лучший результат к текущему шагу</title><desc id="chartDesc">В полном журнале лучшая попытка №24 с R² около 0,88249.</desc>
+<g id="axes"></g><path id="bestLine" fill="none" stroke="#006950" stroke-width="2.6"></path><g id="dots"></g></svg>
+<figcaption class="legend"><span><i class="bullet"></i>R² попытки</span><span><i class="dash"></i>Лучший к этому шагу</span></figcaption>
+</figure><div class="panel"><div class="live" aria-live="polite"><div><span id="currentLabel">Попытка №0</span><strong class="metric" id="score">0,86968</strong></div><div><span id="bestLabel">Лучшая №0</span><strong class="metric" id="bestScore">0,86968</strong></div></div><h3 id="paramsLabel" class="small">Параметры попытки №0</h3><dl id="params" class="params"></dl></div></div>
+<p class="small">В сохранённом запуске максимум составил <strong>0,88249 в попытке №24</strong>. Функция в тетрадке многократно использует <code>r2_score(y_test, model.predict(x_test))</code>. Тем самым <code>x_test</code> участвует в выборе параметров и играет роль валидации. Для независимой итоговой оценки нужен отдельный тест.</p>
+<noscript><p>Включите JavaScript для просмотра отдельных попыток. Параметры победителя: 1563 дерева, глубина 6, learning rate ≈ 0,05564, L2 ≈ 2,92234, Depthwise, min_child_samples = 32.</p></noscript>
+</section>
+
+<section aria-labelledby="space"><h2 id="space">Что именно предлагает Optuna</h2>
+<div class="scroll"><table class="paramtable"><caption class="small">Границы из ячейки <code>def objective(trial)</code> в тетрадке</caption><thead><tr><th scope="col">Гиперпараметр</th><th scope="col">Исходный поиск</th><th scope="col">Как влияет на обучение</th></tr></thead><tbody>
+<tr><th scope="row"><code>iterations</code></th><td>Целое, 100–3000</td><td>Сколько деревьев последовательно исправляют текущий прогноз. При меньшем шаге обучения часто требуется больше деревьев.</td></tr>
+<tr><th scope="row"><code>learning_rate</code></th><td>Число, 0,0001–1</td><td>Какую долю поправки вносит каждое дерево. Линейная шкала отдаёт примерно 90% этого интервала значениям выше 0,1. С <code>log=True</code> равные по отношению интервалы, например 0,01–0,02 и 0,1–0,2, равновелики на шкале поиска.</td></tr>
+<tr><th scope="row"><code>depth</code></th><td>Целое, 2–15</td><td>Более глубокое дерево может описать более сложные взаимодействия признаков. При симметричном росте глубина d допускает до 2<sup>d</sup> листьев, поэтому большие значения быстро увеличивают стоимость обучения.</td></tr>
+<tr><th scope="row"><code>l2_leaf_reg</code></th><td>Число, 1–5,5</td><td>Штраф за большие значения поправок в листьях. При прочих равных усиление штрафа обычно делает поправки осторожнее.</td></tr>
+<tr><th scope="row"><code>grow_policy</code></th><td><code>Depthwise</code> или <code>SymmetricTree</code></td><td>У симметричного дерева одно правило разбиения на весь уровень. При <code>Depthwise</code> узлы одного уровня могут выбрать разные правила.</td></tr>
+<tr><th scope="row"><code>min_child_samples</code></th><td>Целое, 2–32</td><td>Псевдоним <code>min_data_in_leaf</code>. Если в узле меньше указанного числа примеров, CatBoost прекращает поиск разбиения в нём. Из двух политик тетрадки этот параметр применим к <code>Depthwise</code>.</td></tr>
+</tbody></table></div>
+<p class="small">В исходной ячейке <code>min_child_samples</code> предлагается при обеих политиках. В шаблоне ниже он появляется только в подходящей ветви поиска. <a href="https://catboost.ai/docs/en/references/training-parameters/common">Параметры деревьев CatBoost</a>.</p>
+</section>
+
+<section class="walkthrough"><h2>Как перенести поиск в свой эксперимент</h2>
+<div class="cols"><div><h3>Зафиксировать данные до первой попытки</h3>
+<p>В начале тетрадки разбирается классификация с <code>CatBoostClassifier</code> и Gini = 2·AUC − 1. Optuna появляется во второй задаче, где целевая переменная — <code>price</code>. Для неё отдельно выделяем train для обучения, validation для сравнения попыток и test для одной итоговой проверки. Все попытки видят одно и то же разбиение.</p>
+<p>В шаблоне берём три части исходных обучающих данных в пропорции 60/20/20. Случайное разбиение предполагает независимые наблюдения. Для прогноза будущих цен части следует формировать по времени.</p></div>
+<div><h3>Различать ошибку обучения и цель поиска</h3>
+<p>CatBoost обучает деревья, минимизируя RMSE на train. Optuna выбирает настройки по R² на validation. Для одних и тех же объектов с непостоянным целевым значением уменьшение суммы квадратов ошибок улучшает обе метрики.</p>
+<p class="eq">R² = 1 − ∑(yᵢ − ŷᵢ)² / ∑(yᵢ − ȳ)².</p>
+<p>R² = 1 соответствует точному прогнозу. R² = 0 даёт константа, равная среднему ответу на оцениваемой выборке. Если бы <code>objective</code> возвращала RMSE, нужно было бы задать <code>direction="minimize"</code>.</p></div></div>
+<pre aria-label="Сердце одной попытки"><code>model = CatBoostRegressor(**fixed, **params)
+model.fit(X_fit, y_fit)
+return r2_score(y_val, model.predict(X_val))</code></pre>
+<details id="template"><summary>Полный шаблон для регрессионной части тетрадки</summary>
+<p class="small">Запустите после определения <code>process_date</code> и <code>process</code> из тетрадки. Нужны <code>optuna</code>, <code>catboost</code>, <code>scikit-learn</code>, <code>pandas</code>, <code>numpy</code>, импорты тетрадки и два обучающих CSV. Код заново читает исходные строки. Фильтр <code>price &gt; 4000</code> из <code>process</code> применяется только к объектам для обучения. При оценке сохраняем полный диапазон цен.</p>
+<p class="small">Это вариант для нового запуска на CPU. Шаг обучения ищем по логарифмической шкале от 0,01 до 0,2, глубину — от 3 до 10, чтобы ограничить стоимость попытки. Эти границы отличаются от исходной ячейки. Для совместимого GPU у CatBoost используется <code>task_type="GPU"</code>, а <code>devices</code> задаёт номера устройств. <a href="https://catboost.ai/docs/en/references/training-parameters/processing-unit">Выбор устройства</a>.</p>
+<div class="copy"><button id="copy" type="button">Скопировать код</button><span class="small" id="copied" role="status"></span></div>
+<pre><code id="example-code">from pathlib import Path
+
+import optuna
+import pandas as pd
+from catboost import CatBoostRegressor
+from sklearn.metrics import r2_score
+from sklearn.model_selection import train_test_split
+
+# Нужны функции process_date и process из Boosting.ipynb.
+base = Path("Contest by tigersay")
+raw = pd.read_csv(base / "train_data.csv", index_col="index")
+prices = pd.read_csv(base / "train_target.csv", index_col="index").loc[raw.index]
+
+# Три непересекающиеся части: 60% / 20% / 20%.
+dev_ids, test_ids = train_test_split(raw.index, test_size=0.20, random_state=42)
+fit_ids, val_ids = train_test_split(dev_ids, test_size=0.25, random_state=42)
+X_fit, y_fit = process(raw.loc[fit_ids], prices.loc[fit_ids])
+X_val = process(raw.loc[val_ids])
+y_val = prices.loc[val_ids, "price"]
+
+fixed = dict(loss_function="RMSE", random_seed=42, verbose=False,
+             task_type="CPU", allow_writing_files=False)
+
+def objective(trial):
+    policy = trial.suggest_categorical("grow_policy", ["Depthwise", "SymmetricTree"])
+    params = {
+        "grow_policy": policy,
+        "iterations": trial.suggest_int("iterations", 100, 3000),
+        "learning_rate": trial.suggest_float("learning_rate", 0.01, 0.2, log=True),
+        "depth": trial.suggest_int("depth", 3, 10),
+        "l2_leaf_reg": trial.suggest_float("l2_leaf_reg", 1.0, 5.5),
+    }
+    if policy == "Depthwise":
+        params["min_child_samples"] = trial.suggest_int("min_child_samples", 2, 32)
+
+    model = CatBoostRegressor(**fixed, **params)
+    model.fit(X_fit, y_fit)
+    return r2_score(y_val, model.predict(X_val))
+
+baseline = CatBoostRegressor(**fixed, iterations=1000)
+baseline.fit(X_fit, y_fit)
+print("Baseline R² (validation):", r2_score(y_val, baseline.predict(X_val)))
+
+study = optuna.create_study(direction="maximize",
+                            sampler=optuna.samplers.TPESampler(seed=42))
+study.optimize(objective, n_trials=30, timeout=5000)
+print("Best trial:", study.best_trial.number)
+print("Best R² (validation):", study.best_value)
+print("Best parameters:", study.best_params)
+
+# Выбрав настройки, снова обучаем модель на всей части разработки.
+X_dev, y_dev = process(raw.loc[dev_ids], prices.loc[dev_ids])
+final_model = CatBoostRegressor(**fixed, **study.best_params)
+final_model.fit(X_dev, y_dev)
+X_test = process(raw.loc[test_ids])
+print("Final R² (test):", r2_score(prices.loc[test_ids, "price"],
+                                    final_model.predict(X_test)))</code></pre>
+</details>
+<p class="hint"><strong>Как читать итог.</strong> <code>best_params</code> хранит предложенные параметры лучшей завершённой попытки, <code>best_value</code> — число, которое вернула её <code>objective</code>. Сравните его с базовой моделью на той же валидации. После выбора конфигурации обучите модель заново на train + validation и один раз посчитайте R² на test. В последней ячейке тетрадки у <code>best_model.fit()</code> пропущены данные — в полном шаблоне они переданы явно.</p>
+</section>
+<footer>По материалам Boosting.ipynb. Связанные материалы: <a href="gradient-boosting-cheatsheet.html">как строится градиентный бустинг</a> · <a href="https://optuna.readthedocs.io/en/stable/reference/generated/optuna.study.Study.html">Study, бюджет поиска и результаты</a>.</footer>
+</main>
+<script type="application/json" id="trial-data">[
+  {
+    "number": 0,
+    "score": 0.8696834157808597,
+    "params": {
+      "iterations": 1186,
+      "learning_rate": 0.09556428757689246,
+      "depth": 12,
+      "l2_leaf_reg": 3.6939631788866647,
+      "min_child_samples": 6,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 1,
+    "score": 0.8799370320563817,
+    "params": {
+      "iterations": 2612,
+      "learning_rate": 0.0641003510568888,
+      "depth": 11,
+      "l2_leaf_reg": 1.092630224331111,
+      "min_child_samples": 32,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 2,
+    "score": 0.8699021220976548,
+    "params": {
+      "iterations": 627,
+      "learning_rate": 0.026506405886809047,
+      "depth": 6,
+      "l2_leaf_reg": 3.36140394234507,
+      "min_child_samples": 15,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 3,
+    "score": 0.8748250824349179,
+    "params": {
+      "iterations": 504,
+      "learning_rate": 0.03629301836816964,
+      "depth": 7,
+      "l2_leaf_reg": 3.052314928976662,
+      "min_child_samples": 26,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 4,
+    "score": 0.8741141817278761,
+    "params": {
+      "iterations": 1818,
+      "learning_rate": 0.014180537144799797,
+      "depth": 10,
+      "l2_leaf_reg": 1.7673585565928118,
+      "min_child_samples": 4,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 5,
+    "score": 0.8733255726457427,
+    "params": {
+      "iterations": 2445,
+      "learning_rate": 0.037415239225603365,
+      "depth": 3,
+      "l2_leaf_reg": 4.0790486193047055,
+      "min_child_samples": 15,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 6,
+    "score": 0.8675879460631221,
+    "params": {
+      "iterations": 199,
+      "learning_rate": 0.09183883618709039,
+      "depth": 5,
+      "l2_leaf_reg": 3.981350279592919,
+      "min_child_samples": 11,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 7,
+    "score": 0.8665911378788161,
+    "params": {
+      "iterations": 636,
+      "learning_rate": 0.09726261649881028,
+      "depth": 12,
+      "l2_leaf_reg": 5.227745237038851,
+      "min_child_samples": 29,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 8,
+    "score": 0.7810268386439948,
+    "params": {
+      "iterations": 356,
+      "learning_rate": 0.027638457617723072,
+      "depth": 2,
+      "l2_leaf_reg": 2.4639864884346894,
+      "min_child_samples": 14,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 9,
+    "score": 0.8797017124536712,
+    "params": {
+      "iterations": 1134,
+      "learning_rate": 0.03528410587186427,
+      "depth": 9,
+      "l2_leaf_reg": 1.6341590123864318,
+      "min_child_samples": 26,
+      "grow_policy": "SymmetricTree"
+    }
+  },
+  {
+    "number": 10,
+    "score": 0.8775910558780382,
+    "params": {
+      "iterations": 2939,
+      "learning_rate": 0.0689800474550518,
+      "depth": 15,
+      "l2_leaf_reg": 1.0808284402666888,
+      "min_child_samples": 32,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 11,
+    "score": 0.8801672553998536,
+    "params": {
+      "iterations": 1633,
+      "learning_rate": 0.05994083067613652,
+      "depth": 9,
+      "l2_leaf_reg": 1.0318777212578452,
+      "min_child_samples": 23,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 12,
+    "score": 0.8765887725703877,
+    "params": {
+      "iterations": 1938,
+      "learning_rate": 0.06305536074080541,
+      "depth": 11,
+      "l2_leaf_reg": 1.0483502828522322,
+      "min_child_samples": 22,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 13,
+    "score": 0.8746712325373266,
+    "params": {
+      "iterations": 2485,
+      "learning_rate": 0.07585699247000471,
+      "depth": 14,
+      "l2_leaf_reg": 2.0836357187540955,
+      "min_child_samples": 21,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 14,
+    "score": 0.881120620001757,
+    "params": {
+      "iterations": 2339,
+      "learning_rate": 0.052058974377781515,
+      "depth": 8,
+      "l2_leaf_reg": 2.5425967971984234,
+      "min_child_samples": 32,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 15,
+    "score": 0.8811749303765819,
+    "params": {
+      "iterations": 2028,
+      "learning_rate": 0.05170128640707108,
+      "depth": 8,
+      "l2_leaf_reg": 2.6315415319144293,
+      "min_child_samples": 21,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 16,
+    "score": 0.8809442213402059,
+    "params": {
+      "iterations": 2137,
+      "learning_rate": 0.04604635696410115,
+      "depth": 8,
+      "l2_leaf_reg": 2.679662544515575,
+      "min_child_samples": 18,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 17,
+    "score": 0.880779794070208,
+    "params": {
+      "iterations": 1304,
+      "learning_rate": 0.05371536139572124,
+      "depth": 5,
+      "l2_leaf_reg": 4.7397375215509925,
+      "min_child_samples": 9,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 18,
+    "score": 0.8784668853143146,
+    "params": {
+      "iterations": 2247,
+      "learning_rate": 0.08029347797232644,
+      "depth": 7,
+      "l2_leaf_reg": 2.7434146836434277,
+      "min_child_samples": 27,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 19,
+    "score": 0.8796546268989399,
+    "params": {
+      "iterations": 2927,
+      "learning_rate": 0.04753132614308797,
+      "depth": 5,
+      "l2_leaf_reg": 2.064078029801774,
+      "min_child_samples": 19,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 20,
+    "score": 0.881368673633946,
+    "params": {
+      "iterations": 1450,
+      "learning_rate": 0.0500952322731384,
+      "depth": 8,
+      "l2_leaf_reg": 3.301938244111235,
+      "min_child_samples": 29,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 21,
+    "score": 0.8803755477104716,
+    "params": {
+      "iterations": 1531,
+      "learning_rate": 0.052145763079743605,
+      "depth": 8,
+      "l2_leaf_reg": 3.241510647016957,
+      "min_child_samples": 29,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 22,
+    "score": 0.8790721183398239,
+    "params": {
+      "iterations": 929,
+      "learning_rate": 0.04501206624771081,
+      "depth": 7,
+      "l2_leaf_reg": 2.518123046945188,
+      "min_child_samples": 29,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 23,
+    "score": 0.8787643102699196,
+    "params": {
+      "iterations": 1994,
+      "learning_rate": 0.06956275921101761,
+      "depth": 10,
+      "l2_leaf_reg": 3.577335380786556,
+      "min_child_samples": 25,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 24,
+    "score": 0.8824932389093749,
+    "params": {
+      "iterations": 1563,
+      "learning_rate": 0.05563628504612782,
+      "depth": 6,
+      "l2_leaf_reg": 2.9223369631586618,
+      "min_child_samples": 32,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 25,
+    "score": 0.8799195268838829,
+    "params": {
+      "iterations": 1533,
+      "learning_rate": 0.08404695488945152,
+      "depth": 4,
+      "l2_leaf_reg": 4.325133589115602,
+      "min_child_samples": 24,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 26,
+    "score": 0.8796354576556127,
+    "params": {
+      "iterations": 910,
+      "learning_rate": 0.058824388809190026,
+      "depth": 6,
+      "l2_leaf_reg": 2.9228163400666607,
+      "min_child_samples": 20,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 27,
+    "score": 0.8813422101607955,
+    "params": {
+      "iterations": 1767,
+      "learning_rate": 0.041059873611054794,
+      "depth": 6,
+      "l2_leaf_reg": 2.1985156541376596,
+      "min_child_samples": 29,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 28,
+    "score": 0.8747281163970495,
+    "params": {
+      "iterations": 1704,
+      "learning_rate": 0.02599385385401458,
+      "depth": 4,
+      "l2_leaf_reg": 2.269206344509616,
+      "min_child_samples": 29,
+      "grow_policy": "Depthwise"
+    }
+  },
+  {
+    "number": 29,
+    "score": 0.881179878433891,
+    "params": {
+      "iterations": 1385,
+      "learning_rate": 0.03980268061666173,
+      "depth": 6,
+      "l2_leaf_reg": 3.7052476956910247,
+      "min_child_samples": 28,
+      "grow_policy": "Depthwise"
+    }
+  }
+]</script>
+<script>
+'use strict';
+const trials = JSON.parse(document.getElementById('trial-data').textContent);
+const get = id => document.getElementById(id);
+const format = (value, digits) => value.toLocaleString('ru-RU', {minimumFractionDigits: digits, maximumFractionDigits: digits});
+const slider = get('trial');
+const chart = {left:65, right:521, top:15, bottom:159};
+const lower = Math.floor(Math.min(...trials.map(t => t.score))*1000)/1000;
+const upper = Math.ceil(Math.max(...trials.map(t => t.score))*1000)/1000;
+const x = i => chart.left + (chart.right-chart.left)*i/(trials.length-1);
+const y = score => chart.bottom - (chart.bottom-chart.top)*(score-lower)/(upper-lower);
+function svg(tag, attrs, label) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, val] of Object.entries(attrs)) node.setAttribute(key,String(val));
+  if (label !== undefined) node.textContent=label;
+  return node;
+}
+function axes() {
+  const g=get('axes');
+  for (let i=0; i<=3; i++) {
+    const value=lower+(upper-lower)*i/3, pos=y(value);
+    g.append(svg('line',{x1:chart.left,x2:chart.right,y1:pos,y2:pos,stroke:'#cddbd0'}));
+    g.append(svg('text',{x:chart.left-7,y:pos+4,'text-anchor':'end'},format(value,3)));
+  }
+  for (const i of [0,5,10,15,20,25,29]) g.append(svg('text',{x:x(i),y:179,'text-anchor':'middle'},i));
+  g.append(svg('text',{x:5,y:17},'R²'),svg('text',{x:300,y:196,'text-anchor':'middle'},'Номер попытки'));
+}
+function render() {
+  const k=Number(slider.value), drawn=trials.slice(0,k+1);
+  let best=drawn[0], line='';
+  const dots=get('dots'); dots.replaceChildren();
+  for (const t of drawn) {
+    if (t.score>best.score) best=t;
+    line+=t.number===0?'M '+x(0)+' '+y(best.score):' H '+x(t.number)+' V '+y(best.score);
+    const dot=svg('circle',{cx:x(t.number),cy:y(t.score),r:t.number===k?5.2:3.4,fill:'#a8501a',stroke:'#fffefa','stroke-width':1.2});
+    dot.append(svg('title',{},'№'+t.number+' · R² '+format(t.score,5)));
+    dots.append(dot);
+  }
+  get('bestLine').setAttribute('d',line);
+  const current=drawn[k];
+  get('trialNo').textContent=k;get('currentLabel').textContent='Попытка №'+k;
+  get('bestLabel').textContent='Лучшая №'+best.number;
+  get('score').textContent=format(current.score,5);get('bestScore').textContent=format(best.score,5);
+  get('chartDesc').textContent='После попытки №'+k+' лучший R² равен '+format(best.score,5)+' у попытки №'+best.number+'.';
+  get('prev').disabled=k===0;get('next').disabled=k===trials.length-1;get('finish').disabled=k===trials.length-1;
+  get('goBest').disabled=k===best.number;get('goBest').value=best.number;
+  get('paramsLabel').textContent='Параметры попытки №'+k;
+  get('params').replaceChildren();
+  for (const [key,value] of Object.entries(current.params)) {
+    const name=document.createElement('dt'), val=document.createElement('dd');
+    name.textContent=key+' · ';
+    val.textContent=typeof value==='number'&&!Number.isInteger(value)?format(value,5):String(value);
+    if(key==='min_child_samples' && current.params.grow_policy==='SymmetricTree') val.textContent+=' (неактивен)';
+    get('params').append(name,val);
+  }
+}
+function move(to){slider.value=to;render()}
+get('prev').addEventListener('click',()=>move(Number(slider.value)-1));
+get('next').addEventListener('click',()=>move(Number(slider.value)+1));
+get('finish').addEventListener('click',()=>move(trials.length-1));
+get('goBest').addEventListener('click',()=>move(get('goBest').value));
+slider.addEventListener('input',render);
+get('copy').addEventListener('click',async()=>{
+  try {
+    await navigator.clipboard.writeText(get('example-code').textContent);
+    get('copied').textContent='Код скопирован';
+  } catch {
+    const selection=window.getSelection(), range=document.createRange();
+    range.selectNodeContents(get('example-code'));selection.removeAllRanges();selection.addRange(range);
+    get('copied').textContent='Код выделен. Нажмите Ctrl+C или ⌘C.';
+  }
+});
+get('print').addEventListener('click',()=>window.print());
+axes();render();
+</script></body></html>

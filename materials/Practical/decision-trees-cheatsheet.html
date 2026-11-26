@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Решающие деревья · Интерактивная шпаргалка</title>
+<style>
+:root{color-scheme:light;--ink:#142f34;--muted:#496469;--teal:#006b60;--mint:#e6f3ed;--line:#c9d9d3;--paper:#fffefa;--amber:#995018;--sand:#fff1de;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink)}
+*{box-sizing:border-box}body{margin:0;background:#edf0e9}main{max-width:1160px;margin:26px auto;padding:32px 40px;background:var(--paper);border:1px solid var(--line);border-radius:16px}
+header{border-bottom:2px solid var(--ink);padding-bottom:20px}.top,.line,.lab-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}.top{color:var(--muted);font-size:.85rem}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(2rem,4.7vw,3.6rem);letter-spacing:-.055em;line-height:1.08;margin:12px 0}h2{font-size:1.5rem;letter-spacing:-.035em;line-height:1.23}h3{font-size:1.03rem;margin-bottom:5px}p+p{margin-top:8px}.intro{max-width:84ch}.overview,.theory{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin:22px 0}.overview h2{font-size:1.12rem;margin-bottom:6px}.formula{font:1.14rem/1.5 "Cambria Math",Georgia,serif;overflow-wrap:break-word}.formula sub{font-size:.72em}button,select,input{font:inherit}button,select{border:1px solid #a9beb5;border-radius:6px;background:var(--paper);color:var(--ink);padding:5px 10px;font-size:.87rem}button{cursor:pointer}button:hover,select:hover{border-color:var(--teal)}:focus-visible{outline:3px solid #185e9c;outline-offset:3px}input[type=range]{width:100%;accent-color:var(--teal);cursor:pointer;display:block;margin:8px 0}
+.lab{border:1px solid var(--line);border-radius:12px;overflow:hidden}.lab-heading{padding:16px 20px;background:#f0f5ee;border-bottom:1px solid var(--line);flex-wrap:wrap}.lab-heading label{display:flex;align-items:center;gap:8px}.lab-body{padding:20px}.lab-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px}.panel{min-width:0}.panel+.panel{border-left:1px solid var(--line);padding-left:24px}.small,figcaption{font-size:.84rem;color:var(--muted)}.small b{color:var(--ink)}.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0}.ctrl{background:#f4f6f1;border-radius:6px;padding:10px 12px;margin:12px 0 8px}.ctrl output{font-weight:700;color:var(--teal)}.ctrl button{font-size:.76rem}.dataset{display:grid;grid-template-columns:26px repeat(8,minmax(0,1fr));gap:2px;align-items:stretch;margin:10px 0;font-variant-numeric:tabular-nums}.cell,.key{text-align:center;padding:4px 0}.key{color:var(--muted);font-weight:700}.left{background:var(--mint)}.right{background:var(--sand)}.cell.y{font-weight:700}.end{border-right:2px solid var(--ink)}.dataset-title{font-size:.86rem;color:var(--muted)}.root{max-width:83%;margin:auto;background:var(--ink);color:white;border-radius:8px;text-align:center;padding:8px}.root strong,.leaf strong,.leaf span{display:block}.root small{color:#d8e9e1}.fork{display:flex;position:relative;justify-content:center;height:24px}.fork:before{content:"";height:12px;border-left:1px solid #57756c}.fork:after{content:"";position:absolute;top:11px;height:13px;width:52%;border:solid #57756c;border-width:1px 1px 0;border-radius:4px 4px 0 0}.leaves{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.leaf{padding:9px 11px;border-radius:8px;font-size:.84rem;overflow-wrap:anywhere}.leaf strong{font-size:1rem}.scorebox{margin-top:12px;border-left:3px solid var(--teal);padding:7px 12px;background:#f1f6ef}.scorebox .formula{font-size:1.04rem}.scorebox p+p{margin:3px 0}.compare{margin-top:16px}.bars{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}.candidate{position:relative;background:#f4f6f1;padding:6px 1px;border:1px solid transparent;text-align:center;font-size:.72rem;isolation:isolate;font-variant-numeric:tabular-nums}.candidate span,.candidate strong{position:relative;display:block}.candidate i{position:absolute;left:0;bottom:0;height:4px;width:var(--gain);background:#458a74}.candidate[aria-pressed=true]{border-color:var(--teal);background:var(--mint)}.prediction{border-top:1px solid var(--line);padding-top:14px;margin-top:16px}.prediction .toolbar{margin:6px 0}.prediction label{font-size:.87rem;display:flex;align-items:center;gap:5px}.path{background:#f3f5ee;border-radius:6px;padding:9px 12px;font-variant-numeric:tabular-nums}.theory{border-top:2px solid var(--ink);padding-top:19px;margin-bottom:12px}.theory article+article{margin-top:14px}.theory h2{margin-bottom:12px}.theory p{font-size:.9rem}.theory .formula{margin-top:4px}.links{border-top:1px solid var(--line);padding-top:12px;color:var(--muted);font-size:.8rem}a{color:var(--teal);text-underline-offset:2px}
+@media(max-width:800px){main{margin:0;padding:20px;border:0;border-radius:0}.lab-grid,.overview,.theory{grid-template-columns:1fr;gap:16px}.panel+.panel{border:0;border-top:1px solid var(--line);padding:16px 0 0}.lab-body{padding:14px}.lab-heading{padding:12px}.bars{gap:2px}.candidate{font-size:.68rem}}
+@media print{@page{size:A4 landscape;margin:9mm}body,main{background:white}main{max-width:none;margin:0;padding:0;border:0;font-size:10pt}header{padding-bottom:7px}.top,button#print,input[type=range],#best{display:none}h1{font-size:24pt;margin:0 0 4px}.overview,.lab-grid,.theory{grid-template-columns:1fr 1fr;gap:18px}.overview{margin:10px 0}.lab-body,.lab-heading{padding:8px 12px}.panel+.panel{border:0;border-left:1px solid var(--line);padding:0 0 0 12px}.lab,.theory article{break-inside:avoid}.theory{margin-top:12px}.lab,.candidate,.path{print-color-adjust:exact;-webkit-print-color-adjust:exact}.small,figcaption,.theory p{font-size:9pt}.ctrl{margin:6px 0;padding:4px 8px}.prediction,.compare{margin-top:8px}.theory h2,.lab-heading h2{font-size:14pt}.links{margin-top:6px}}
+.candidate:disabled{background:#eee;color:#485b59;cursor:default;border-style:dashed;border-color:var(--line)}
+.candidate:disabled i{display:none}
+.algorithm{margin:0;padding-left:1.45em}
+.algorithm li,.stops li{margin:.45em 0;font-size:.9rem}
+.algorithm li::marker{font-weight:700;color:var(--teal)}
+.stops{margin:0;padding-left:1.15em}
+.stop-reason{margin:6px 0;color:var(--teal)}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="top"><span>Машинное обучение · Шпаргалка по CART</span><button id="print" type="button">Печать / PDF</button></div>
+<h1>Решающие деревья</h1>
+<p class="intro">Дерево задаёт вопросы о признаках, пока объект не попадёт в лист. В листе все получают один прогноз. Поэтому при обучении дерево ищет вопросы, после которых общий прогноз лучше описывает объекты каждой группы.</p>
+</header>
+<section class="overview" aria-label="Правило обучения">
+<div><h2>Как устроено разбиение</h2><p>В узле выбираем признак <i>j</i> и порог <i>t</i>. Если <i>xⱼ ≤ t</i>, идём влево, иначе вправо. Для числового признака достаточно проверить середины между соседними различными значениями. Каждый такой порог по-своему делит обучающие объекты.</p></div>
+<div><h2>Как сравнить два порога</h2><p>Обозначим неоднородность узла через <i>I</i>. После разбиения усредняем неоднородности потомков по числу объектов в каждом. Выбираем разбиение с наибольшим выигрышем.</p><div class="formula">Δ = I(узел) − [(n<sub>L</sub>/n) I(L) + (n<sub>R</sub>/n) I(R)]</div></div>
+</section>
+
+<section class="lab" aria-labelledby="lab-title">
+<div class="lab-heading"><h2 id="lab-title">Как дерево выбирает порог</h2><label for="criterion">Критерий <select id="criterion"><option value="gini">Джини · классификация</option><option value="entropy">Энтропия · классификация</option><option value="mse">MSE · регрессия</option><option value="mae">MAE · регрессия</option></select></label></div>
+<div class="lab-body">
+<noscript><p>Для работы с порогами и маршрутом объекта включите JavaScript. Формулы и правила обучения приведены ниже.</p></noscript>
+<div class="lab-grid">
+<div class="panel">
+<h3>Восемь обучающих объектов</h3>
+<p class="small" id="target-note">Каждый столбец содержит значение признака x и известную метку y.</p>
+<div class="dataset" id="data" role="table" aria-label="Значения признака и целевой переменной"></div>
+<div class="ctrl">
+<div class="line"><label for="threshold">Порог в корне <output for="threshold" id="threshold-label">4,5</output></label><button id="best" type="button">Выбрать лучший</button></div>
+<input type="range" id="threshold" min="1" max="7" step="1" value="4" aria-label="Порог в корне">
+<p class="small">Левый потомок получает объекты с <i>x ≤ t</i>, правый — с <i>x &gt; t</i>.</p>
+</div>
+<div class="compare">
+<h3>Выигрыш для каждого порога</h3>
+<div class="toolbar"><label for="min-leaf">Минимум объектов в листе <select id="min-leaf"><option selected>1</option><option>2</option><option>3</option><option>4</option></select></label></div>
+<p class="small">Верхнее число — порог, нижнее — Δ. Нажмите на порог для сравнения. Прочерк означает, что один из потомков слишком мал.</p>
+<div id="gains" class="bars" role="group" aria-label="Выбор порога по выигрышу"></div>
+<p class="small" id="comparison"></p>
+</div>
+</div>
+<div class="panel">
+<h3>Первое разбиение</h3>
+<div class="root" id="root"></div><div class="fork" aria-hidden="true"></div>
+<div class="leaves"><div id="left" class="leaf left"></div><div id="right" class="leaf right"></div></div>
+<div class="scorebox"><p id="after" class="formula"></p><p id="gain" class="formula"></p></div>
+<p class="small">Веса дробей точные. Значения критерия и выигрыша округлены до трёх знаков.</p>
+</div>
+</div>
+<div class="prediction">
+<h3>Прогноз для нового объекта</h3>
+<div class="toolbar">
+<label for="sample">Признак x <select id="sample"><option>1</option><option value="2.5">2,5</option><option>3</option><option value="4.5">4,5</option><option value="5.5" selected>5,5</option><option>7</option><option>8</option></select></label>
+<label><input type="checkbox" id="deeper"> Разрешить ещё одно разбиение в каждом потомке</label>
+</div>
+<p class="path" id="route" aria-live="polite"></p>
+<p class="small stop-reason" id="stop-reason" aria-live="polite"></p>
+<p class="small">Корневой порог задаёте вы. На втором уровне дерево само выбирает лучший локальный порог, если выигрыш положителен. При равном выигрыше в этом примере выбирается меньший порог.</p>
+</div>
+</div>
+</section>
+
+<section class="theory" aria-label="Критерии, предсказание и ограничения">
+<div><h2>От прогноза в листе к критерию</h2>
+<article><h3>Классификация</h3><p>Пусть <i>pₖ</i> — доля класса <i>k</i> в узле. Лист выдаёт этот набор вероятностей. Если требуется одна метка, выбор самого частого класса минимизирует число ошибок. В примере при равенстве голосов выбирается класс 0.</p>
+<div class="formula">Джини: I = 1 − ∑ₖ pₖ²</div><p>Два независимых выбора метки из распределения узла совпадают с вероятностью ∑ₖ pₖ². Джини равен вероятности несовпадения. В чистом узле он равен нулю.</p>
+<div class="formula">Энтропия: I = −∑ₖ pₖ log₂ pₖ</div><p>Лист присваивает классу <i>k</i> вероятность <i>pₖ</i> и получает потерю −log₂ <i>pₖ</i> на объекте этого класса. Усреднение даёт энтропию. Выигрыш Δ показывает, на сколько бит на объект снижается средняя потеря. При pₖ = 0 вклад принимают равным нулю.</p></article>
+<article><h3>Регрессия с MSE</h3><div class="formula">I = (1/n) ∑ᵢ (yᵢ − ȳ)²</div><p>Прогноз листа — среднее ȳ. Чтобы это увидеть, возьмём произвольный прогноз c. Его средняя квадратичная ошибка равна I + (c − ȳ)² и минимальна при c = ȳ. Поэтому дерево сравнивает взвешенные внутригрупповые дисперсии с делителем n.</p></article>
+<article><h3>Регрессия с MAE</h3>
+<p>Если цена ошибки пропорциональна её величине, качество константного прогноза c в узле задаёт средняя абсолютная ошибка. Минимизируем её по c и получаем критерий узла:</p>
+<div class="formula">I = min<sub>c</sub> (1/n) ∑ᵢ |yᵢ − c| = (1/n) ∑ᵢ |yᵢ − m|, &nbsp; m = median(y).</div>
+<p><strong>Почему медиана?</strong> Сдвинем c немного вправо между двумя соседними ответами. Расстояние до каждого ответа справа уменьшится, а до каждого ответа слева настолько же увеличится. Пока справа больше объектов, сумма убывает. Минимум достигается посередине упорядоченной выборки. При чётном n подходит любая точка между двумя центральными значениями. В примере берём их полусумму.</p>
+<p><strong>Порог 4,5 в примере.</strong> У восьми ответов медиана 5,5 и сумма абсолютных ошибок 22. Слева ответы (2, 3, 4, 3) дают медиану 3 и сумму ошибок 2. Справа (8, 9, 7, 10) дают медиану 8,5 и сумму ошибок 4. Выигрыш разбиения равен</p>
+<div class="formula">Δ = 22/8 − [(4/8)·(2/4) + (4/8)·(4/4)] = 2,75 − 0,75 = 2.</div>
+<p>Чтобы сравнить прогнозы, выберите порог 3,5 и посмотрите на правый узел. Его ответы (3, 8, 9, 7, 10) дают прогноз 8 при MAE и 7,4 при MSE. Так выбор потерь может изменить ответ даже при одинаковом разбиении.</p>
+<p>MAE выражается в тех же единицах, что и y. Ошибка величиной 10 добавляет 10 к сумме абсолютных ошибок и 100 к сумме квадратов. Это объясняет меньшую чувствительность MAE к величине выброса. Для листа с ответами (3, 4, 100) медианный прогноз равен 4, среднее — примерно 35,67.</p></article>
+</div>
+<div><h2>Как CART строит дерево</h2>
+<article><ol class="algorithm">
+<li><strong>Поместить обучающую выборку в корень.</strong> Его глубина равна 0. Вычисляем прогноз и ошибку I для случая, если этот узел станет листом.</li>
+<li><strong>Проверить, можно ли продолжать рост.</strong> Учитываем глубину, число объектов и неоднородность ответов. Если сработало условие остановки, сохраняем прогноз листа.</li>
+<li><strong>Собрать допустимые вопросы.</strong> Для каждого числового признака сортируем объекты текущего узла по этому признаку. Между соседними различными значениями проверяем порог t. Оставляем пары «признак, порог», у которых оба потомка достаточно велики.</li>
+<li><strong>Сравнить все оставшиеся пары.</strong> Для каждого порога заново вычисляем прогноз и ошибку в каждом потомке. При MAE это две отдельные медианы. Выбираем пару с наибольшим Δ и проверяем требуемое уменьшение ошибки.</li>
+<li><strong>Сохранить вопрос и повторить поиск.</strong> Записываем в узле признак и порог. Для левой и правой групп выполняем те же шаги независимо. Поиск жадный — выбор в узле учитывает выигрыш только этого шага.</li>
+<li><strong>Сделать прогноз.</strong> Для нового объекта читаем сохранённые вопросы от корня вниз. При равенстве порогу идём влево. Достигнув листа, возвращаем записанный при обучении прогноз.</li>
+</ol></article>
+<article><h3>Когда ветвь становится листом</h3>
+<ul class="stops">
+<li><strong>До перебора.</strong> Если I = 0, все ответы в узле совпадают и улучшать прогноз уже некуда. Параметр <code>max_depth</code> останавливает узел на заданной глубине. При <code>max_depth = 1</code> разделить можно только корень. Если объектов меньше <code>min_samples_split</code>, перебор также заканчивается.</li>
+<li><strong>При проверке кандидатов.</strong> <code>min_samples_leaf</code> задаёт минимум для <em>каждого потомка</em>. Для двух листьев минимум по 3 нужно хотя бы 6 объектов. Даже при 6 объектах признак с пятью одинаковыми значениями и одним отличным позволит получить лишь группы 5 и 1. Если допустимых разбиений нет по всем признакам, оставляем лист.</li>
+<li><strong>После выбора лучшего разбиения.</strong> Можно потребовать минимального выигрыша. В scikit-learn параметр <code>min_impurity_decrease</code> сравнивают с (n/N)·Δ, где n — размер узла, N — всей обучающей выборки без весов. Если лучший результат ниже порога, узел остаётся листом. В интерактивном примере для автоматического второго уровня требуется строго положительный локальный Δ.</li>
+<li><strong>Для всего дерева.</strong> <code>max_leaf_nodes</code> задаёт бюджет листьев. Каждое бинарное разбиение добавляет один лист к общему числу. При ограниченном бюджете можно сначала раскрывать узел с наибольшим уменьшением ошибки по всей выборке.</li>
+</ul></article>
+<article><h3>Обрезка после построения</h3><p>После роста дерева поддерево можно заменить одним листом. При обрезке сравнивают ошибку дерева и штраф за его размер:</p>
+<div class="formula">R<sub>α</sub>(T) = ∑<sub>листья ℓ</sub> (n<sub>ℓ</sub>/n) I(ℓ) + α · число листьев.</div><p>При большем α дополнительный лист должен сильнее снизить ошибку, чтобы окупить штраф. Глубину, минимальный размер листа и α подбирают по валидационной выборке или кросс-валидации. На отдельном тесте оценивают выбранное дерево.</p></article>
+</div>
+</section>
+<footer class="links">Источники по CART: <a href="https://scikit-learn.org/stable/modules/tree.html#mathematical-formulation">формулы разбиения и критерии</a> · <a href="https://scikit-learn.org/stable/modules/generated/sklearn.tree.DecisionTreeRegressor.html">параметры роста дерева в scikit-learn</a>. По теме: <a href="log-loss-calibration-slide.html">шпаргалка по log loss</a>.</footer>
+</main>
+<script>
+'use strict';
+const labels = [0, 0, 1, 0, 1, 1, 0, 1];
+const values = [2, 3, 4, 3, 8, 9, 7, 10];
+const objects = labels.map((label, i) => ({ x: i + 1, label, value: values[i] }));
+const byId = id => document.getElementById(id);
+const fmt = number => (Math.abs(number) < 1e-10 ? 0 : number).toLocaleString('ru-RU', {maximumFractionDigits: 3});
+const mean = nums => nums.reduce((a, b) => a + b, 0) / nums.length;
+const isRegression = criterion => criterion === 'mse' || criterion === 'mae';
+function median(nums) {
+  const ordered = [...nums].sort((a, b) => a - b);
+  const middle = Math.floor(ordered.length / 2);
+  return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
+}
+function summary(rows, criterion) {
+  const count = rows.length;
+  if (isRegression(criterion)) {
+    const targets = rows.map(row => row.value);
+    const absolute = criterion === 'mae';
+    const center = absolute ? median(targets) : mean(targets);
+    const impurity = mean(targets.map(y => absolute ? Math.abs(y - center) : (y - center) ** 2));
+    return {count, impurity, prediction: (absolute ? 'медиана ' : 'среднее ') + fmt(center), detail: 'Ответы y: ' + targets.join(', ')};
+  }
+  const ones = rows.filter(row => row.label === 1).length;
+  const p = ones / count;
+  let impurity = 2 * p * (1 - p);
+  if (criterion === 'entropy') {
+    impurity = -[p, 1 - p].filter(f => f > 0).reduce((sum, f) => sum + f * Math.log2(f), 0);
+  }
+  return {count, impurity, prediction: 'класс ' + Number(p > .5) + ', p̂₁ = ' + fmt(p), detail: 'Класс 1: ' + ones + ' из ' + count};
+}
+function splits(rows, criterion) {
+  // Объекты отсортированы по x. Каждая позиция задаёт один непустой разрез.
+  const parent = summary(rows, criterion);
+  return rows.slice(1).flatMap((next, i) => {
+    if (rows[i].x === next.x) return [];
+    const t = (rows[i].x + next.x) / 2;
+    const left = rows.slice(0, i + 1), right = rows.slice(i + 1);
+    const l = summary(left, criterion), r = summary(right, criterion);
+    const after = (l.count * l.impurity + r.count * r.impurity) / parent.count;
+    return [{t, left, right, l, r, after, gain: parent.impurity - after}];
+  });
+}
+function eligible(split, minLeaf) {
+  return split.l.count >= minLeaf && split.r.count >= minLeaf;
+}
+function bestSplit(options, minLeaf) {
+  return options.filter(split => eligible(split, minLeaf))
+    .reduce((best, option) => !best || option.gain > best.gain + 1e-12 ? option : best, null);
+}
+const criterionControl = byId('criterion'), thresholdControl = byId('threshold');
+const minLeafControl = byId('min-leaf');
+function drawData(cut, criterion) {
+  const cell = (v, i, name) => '<span role="cell" class="cell ' + name + ' ' + (i < cut ? 'left' : 'right') + (i === cut - 1 ? ' end' : '') + '">' + v + '</span>';
+  const row = (name, vals) => '<div role="row" style="display:contents"><span role="rowheader" class="key">' + name + '</span>' + vals.map((v, i) => cell(v, i, name)).join('') + '</div>';
+  byId('data').innerHTML = row('x', objects.map(o => o.x)) + row('y', isRegression(criterion) ? values : labels);
+}
+function drawLeaf(id, title, node) {
+  byId(id).innerHTML = '<strong>' + title + '</strong><span>' + node.detail + '</span><span>n = ' + node.count + ' · I = ' + fmt(node.impurity) + '</span><span>' + node.prediction + '</span>';
+}
+function drawPrediction(split, criterion, minLeaf) {
+  const x = Number(byId('sample').value);
+  let rows = objects;
+  const steps = ['x = ' + fmt(x)];
+  const maxDepth = byId('deeper').checked ? 2 : 1;
+  let depth = 0;
+  function follow(node) {
+    const left = x <= node.t;
+    steps.push((left ? 'x ≤ ' : 'x > ') + fmt(node.t) + (left ? ' (влево)' : ' (вправо)'));
+    rows = left ? node.left : node.right;
+    depth++;
+  }
+  follow(split);
+  let reason;
+  while (!reason) {
+    if (summary(rows, criterion).impurity === 0) {
+      reason = rows.length === 1 ? 'В листе один объект, ошибка равна нулю.' : 'Все ответы в узле совпадают, ошибка равна нулю.';
+    } else if (depth === maxDepth) {
+      reason = 'Достигнута разрешённая глубина ' + maxDepth + '.';
+    } else if (rows.length < 2 * minLeaf) {
+      reason = 'В узле ' + rows.length + ' набл. Для двух листьев минимум по ' + minLeaf + ' нужно ' + (2 * minLeaf) + '.';
+    } else {
+      const next = bestSplit(splits(rows, criterion), minLeaf);
+      if (!next) reason = 'Среди различных значений x нет допустимого порога.';
+      else if (next.gain <= 1e-12) reason = 'Лучший допустимый порог даёт нулевой выигрыш.';
+      else follow(next);
+    }
+  }
+  const leaf = summary(rows, criterion);
+  steps.push('лист из ' + leaf.count + ' набл. → ' + leaf.prediction);
+  byId('route').textContent = steps.join(' → ');
+  byId('stop-reason').textContent = 'Почему остановились? ' + reason;
+}
+function render() {
+  const criterion = criterionControl.value;
+  const minLeaf = Number(minLeafControl.value);
+  const root = summary(objects, criterion), options = splits(objects, criterion);
+  const maxCut = objects.length - minLeaf;
+  const cut = Math.max(minLeaf, Math.min(maxCut, Number(thresholdControl.value)));
+  thresholdControl.min = minLeaf;
+  thresholdControl.max = maxCut;
+  thresholdControl.value = cut;
+  thresholdControl.disabled = minLeaf === maxCut;
+  const best = bestSplit(options, minLeaf), index = cut - 1, s = options[index];
+  byId('threshold-label').textContent = fmt(s.t);
+  thresholdControl.setAttribute('aria-valuetext', fmt(s.t));
+  byId('target-note').textContent = isRegression(criterion) ? 'Регрессия. Для каждого значения x известен численный ответ y.' : 'Классификация. Для каждого значения x известна метка y, равная 0 или 1.';
+  drawData(index + 1, criterion);
+  byId('root').innerHTML = '<strong>x ≤ ' + fmt(s.t) + '?</strong><small>Корень · n = 8 · I = ' + fmt(root.impurity) + '</small>';
+  drawLeaf('left', 'Да · x ≤ ' + fmt(s.t), s.l);
+  drawLeaf('right', 'Нет · x > ' + fmt(s.t), s.r);
+  byId('after').textContent = 'После = (' + s.l.count + '/8) × ' + fmt(s.l.impurity) + ' + (' + s.r.count + '/8) × ' + fmt(s.r.impurity) + ' ≈ ' + fmt(s.after);
+  byId('gain').textContent = 'Δ = I(корень) − I(после) ≈ ' + fmt(root.impurity) + ' − ' + fmt(s.after) + ' ≈ ' + fmt(s.gain);
+  const gains = byId('gains');
+  for (const [i, option] of options.entries()) {
+    let button = gains.children[i];
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'candidate';
+      button.addEventListener('click', () => { thresholdControl.value = i + 1; render(); });
+      gains.append(button);
+    }
+    button.setAttribute('aria-pressed', String(i === index));
+    button.disabled = !eligible(option, minLeaf);
+    button.setAttribute('aria-label', 'Порог ' + fmt(option.t) + (button.disabled ? ', потомок меньше минимума' : ', выигрыш ' + fmt(option.gain)));
+    button.style.setProperty('--gain', (best.gain > 0 ? Math.max(0, 100 * option.gain / best.gain) : 0) + '%');
+    button.innerHTML = '<strong>' + fmt(option.t) + '</strong><span>' + (button.disabled ? '—' : fmt(option.gain)) + '</span><i aria-hidden="true"></i>';
+  }
+  byId('comparison').textContent = 'Лучший порог ' + fmt(best.t) + ' даёт Δ ≈ ' + fmt(best.gain) + '. ' + (s === best ? 'Сейчас выбран этот порог.' : 'У выбранного порога Δ ≈ ' + fmt(s.gain) + '.');
+  drawPrediction(s, criterion, minLeaf);
+}
+byId('best').addEventListener('click', () => {
+  const options = splits(objects, criterionControl.value);
+  thresholdControl.value = options.indexOf(bestSplit(options, Number(minLeafControl.value))) + 1;
+  render();
+});
+criterionControl.addEventListener('change', render);
+minLeafControl.addEventListener('change', render);
+thresholdControl.addEventListener('input', render);
+byId('sample').addEventListener('change', render);
+byId('deeper').addEventListener('change', render);
+byId('print').addEventListener('click', () => window.print());
+render();
+</script>
+</body></html>

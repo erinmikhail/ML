@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Учебный слайд: почему log loss оценивает вероятности, строгая правильность, KL, смысл калибровки и методы Platt, isotonic, temperature и beta calibration.">
+<title>Log loss и калибровка вероятностей</title>
+<style>
+:root { color-scheme:light; --ink:#172d35; --muted:#52666c; --accent:#006e63; --line:#d8e1dc; --paper:#fffefb; --orange:#ad4c20; }
+* { box-sizing:border-box; }
+body { margin:0; background:#eeefe8; color:var(--ink); font:14px/1.43 system-ui,-apple-system,"Segoe UI",sans-serif; }
+main { max-width:1600px; margin:24px auto; padding:30px 36px 22px; border:1px solid var(--line); border-radius:14px; background:var(--paper); }
+.toolbar { display:flex; justify-content:space-between; align-items:center; gap:15px; }
+.eyebrow { color:var(--accent); font-size:10px; font-weight:750; letter-spacing:.16em; text-transform:uppercase; }
+h1 { font-size:clamp(28px,3.6vw,41px); letter-spacing:-.04em; line-height:1.12; margin:10px 0 9px; }
+.intro { margin:0; max-width:1100px; color:var(--muted); }
+header { border-bottom:2px solid var(--ink); padding-bottom:18px; }
+h2 { margin:0 0 11px; font-size:18px; line-height:1.25; letter-spacing:-.02em; }
+h3 { margin:11px 0 6px; font-size:13px; }
+p { margin:7px 0; }
+.num { color:var(--accent); font:700 12px ui-monospace,monospace; margin-right:5px; }
+.cards { display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1fr); gap:24px; padding:21px 0; }
+.card,.workflow > div { min-width:0; }
+.card + .card { padding-left:24px; border-left:1px solid var(--line); }
+.math,.eq { font-family:"Cambria Math","Times New Roman",serif; }
+.math { font-size:1.1em; }
+.eq { margin:10px 0; font-size:18px; line-height:1.7; overflow-x:auto; }
+.eq > div { white-space:nowrap; }
+.eq.small { font-size:16px; }
+sub,sup { font-size:.7em; line-height:0; }
+.frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; line-height:1.2; margin:0 .15em; }
+.frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .18em .08em; }
+.frac > span:last-child { padding:.08em .18em 0; }
+.result { border-left:3px solid var(--accent); background:#eef6f1; padding:8px 11px; border-radius:0 6px 6px 0; }
+.note { font-size:11px; color:var(--muted); }
+button { border:1px solid var(--line); background:transparent; color:var(--ink); padding:6px 10px; border-radius:6px; font:inherit; font-size:11px; cursor:pointer; }
+button:hover { background:#e8f3ee; }
+button:focus-visible,input:focus-visible,a:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+a { color:var(--accent); text-underline-offset:3px; }
+.source { font-size:10px; vertical-align:super; font-family:system-ui,sans-serif; }
+figure { margin:8px 0; }
+svg { display:block; width:100%; height:auto; }
+svg text { font:11px system-ui,sans-serif; fill:var(--muted); }
+.control-label { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+output { font-variant-numeric:tabular-nums; font-weight:750; }
+input[type=range] { display:block; width:100%; accent-color:var(--accent); cursor:pointer; margin:9px 0; }
+.stats { display:flex; gap:7px; margin-top:9px; }
+.stat { flex:1; background:#eef3ef; border-radius:5px; padding:7px; font-size:10px; }
+.stat strong { display:block; font-size:19px; color:var(--ink); font-variant-numeric:tabular-nums; }
+.reliability-example { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); gap:9px; align-items:center; margin:8px 0; }
+.reliability-example figure { margin:0; }
+.reliability-example table { font-size:10px; font-variant-numeric:tabular-nums; }
+.reliability-example th,.reliability-example td { padding:4px; text-align:center; }
+.reliability-example tbody th { font-size:10px; width:auto; }
+.reliability-example caption { color:var(--muted); font-size:10px; padding-bottom:5px; }
+.methods { border-top:2px solid var(--ink); padding-top:16px; }
+.methods-heading { display:flex; justify-content:space-between; gap:20px; align-items:baseline; }
+.methods-heading .note { margin:0; }
+.table-wrap { overflow-x:auto; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th,td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
+th { color:var(--muted); font-size:10px; font-weight:700; }
+tbody th { color:var(--ink); font-size:12px; width:17%; }
+td .math { font-size:16px; white-space:nowrap; }
+.workflow { display:grid; grid-template-columns:1.2fr 1fr; gap:24px; margin-top:16px; }
+.flow { font-size:13px; font-weight:700; color:var(--accent); }
+.workflow p { margin-top:5px; font-size:12px; }
+footer { border-top:1px solid var(--line); margin-top:14px; padding-top:10px; color:var(--muted); font-size:10px; }
+footer p { margin:3px 0; }
+@media (max-width:1100px) {
+  main { margin:12px; padding:24px; }
+  .cards { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .card:last-child { grid-column:1 / -1; border-left:0; border-top:1px solid var(--line); padding:20px 0 0; display:grid; grid-template-columns:1fr 1fr; gap:0 24px; }
+  .card:last-child h2 { grid-column:1 / -1; }
+}
+@media (max-width:700px) {
+  main { margin:0; border:0; border-radius:0; padding:24px 18px; }
+  .cards,.workflow { grid-template-columns:minmax(0,1fr); }
+  .card + .card { border-left:0; padding:20px 0 0; border-top:1px solid var(--line); }
+  .card:last-child { display:block; }
+  .methods-heading { display:block; }
+  .methods-heading .note { margin-bottom:10px; }
+  table { min-width:670px; }
+  .toolbar { align-items:flex-start; }
+}
+@media print {
+  @page { size:A3 landscape; margin:10mm; }
+  body { background:white; font-size:8.5pt; }
+  main { margin:0; padding:0; border:0; max-width:none; zoom:.85; }
+  h1 { font-size:24pt; } h2 { font-size:12pt; }
+  button,input[type=range],.screen-only { display:none; }
+  .cards { grid-template-columns:minmax(0,1.1fr) minmax(0,.95fr) minmax(0,1fr); gap:20px; padding:15px 0; }
+  .card + .card { padding-left:20px; border-left:1px solid var(--line); border-top:0; }
+  .card:last-child { display:block; grid-column:auto; }
+  .eq { font-size:11pt; overflow:visible; } .eq.small { font-size:10pt; }
+  svg { max-width:280px; margin:auto; }
+  .note { font-size:7.5pt; }
+  .methods-heading { display:flex; }
+  table { min-width:0; font-size:9pt; }
+  th,td { padding:6px 8px; }
+  td .math { font-size:11pt; }
+  .workflow { grid-template-columns:1.2fr 1fr; }
+  .workflow p { font-size:9pt; }
+  .result,.stat { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+  footer { font-size:7pt; }
+  .card,.methods,.workflow { break-inside:avoid; }
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="toolbar"><span class="eyebrow">Машинное обучение / учебный слайд</span><button type="button" id="print">Печать / PDF</button></div>
+  <h1>Log loss и калибровка вероятностей</h1>
+  <p class="intro">Log loss поощряет сообщать истинную вероятность события. Калибровка подстраивает оценки модели так, чтобы заявленные вероятности согласовывались с наблюдаемыми частотами.</p>
+</header>
+
+<div class="cards">
+  <section class="card" aria-labelledby="why">
+    <h2 id="why"><span class="num">01</span>Почему оцениваем вероятности?</h2>
+    <p>Пусть <span class="math">y ∈ {0, 1}</span>, а прогноз модели — <span class="math">p ∈ (0, 1)</span>. Из распределения Бернулли:</p>
+    <div class="eq small"><div>P(y | p) = p<sup>y</sup>(1 − p)<sup>1−y</sup></div><div>⇒ ℓ(y, p) = −y ln p − (1 − y) ln(1 − p).</div></div>
+    <p>Для независимых объектов <span class="math">J = (1/n)∑<sub>i</sub>ℓ(y<sub>i</sub>, p<sub>i</sub>)</span>: минимум отрицательного логарифма правдоподобия. <a class="source" href="#ref-article">[1]</a></p>
+    <p><strong>Но почему оптимально предсказывать саму вероятность?</strong> Зафиксируем <span class="math">x</span>; пусть истинная <span class="math">q = P(y = 1 | x)</span>. Усредняем по возможным ответам:</p>
+    <div class="eq small"><div>R(p) = 𝔼[ℓ(Y, p) | x]</div><div>= −q ln p − (1 − q) ln(1 − p),</div><div>R′(p) = −<span class="frac"><span>q</span><span>p</span></span> + <span class="frac"><span>1 − q</span><span>1 − p</span></span> = <span class="frac"><span>p − q</span><span>p(1 − p)</span></span>.</div></div>
+    <p>При <span class="math">p &lt; q</span> производная отрицательна, при <span class="math">p &gt; q</span> — положительна. Значит, единственный минимум:</p>
+    <div class="eq result"><div>p* = q, &nbsp; R(p) = H(q) + KL(q ∥ p).</div></div>
+    <p class="note">Здесь H(q) и KL относятся к распределениям Бернулли. Это <strong>строго правильная функция потерь</strong>: в среднем выгоднее сообщить q. При q = 0 или 1 минимум — на соответствующей границе; 0 ln 0 трактуется по пределу. <a class="source" href="#ref-article">[1]</a></p>
+  </section>
+
+  <section class="card" aria-labelledby="example">
+    <h2 id="example"><span class="num">02</span>Проверь: истинная q = 0,7</h2>
+    <p>Предположим, что в группе из 100 объектов ровно 70 единиц и всем выдаётся одинаковое <span class="math">p</span>. Их средний log loss совпадает с <span class="math">R(p)</span>.</p>
+    <figure>
+      <svg id="risk-chart" viewBox="0 0 360 240" role="img" aria-labelledby="risk-title risk-desc">
+        <title id="risk-title">Ожидаемый log loss при истинной вероятности 0,7</title>
+        <desc id="risk-desc">Минимум равен примерно 0,611 при p = 0,7. Прогноз p = 0,9 даёт потерю примерно 0,765.</desc>
+        <path d="M40 20V200H340" fill="none" stroke="#819493"/>
+        <path d="M40 140H340 M40 80H340 M40 20H340" fill="none" stroke="#d8e1dc"/>
+        <path id="risk-path" d="M43.00 6.40 L46.00 35.33 L49.00 52.18 L52.00 64.07 L55.00 73.26 L58.00 80.72 L61.00 87.00 L64.00 92.42 L67.00 97.17 L70.00 101.39 L73.00 105.20 L76.00 108.65 L79.00 111.80 L82.00 114.71 L85.00 117.40 L88.00 119.89 L91.00 122.22 L94.00 124.41 L97.00 126.46 L100.00 128.39 L103.00 130.21 L106.00 131.93 L109.00 133.57 L112.00 135.12 L115.00 136.60 L118.00 138.00 L121.00 139.34 L124.00 140.62 L127.00 141.84 L130.00 143.01 L133.00 144.13 L136.00 145.20 L139.00 146.23 L142.00 147.21 L145.00 148.15 L148.00 149.06 L151.00 149.92 L154.00 150.76 L157.00 151.56 L160.00 152.32 L163.00 153.06 L166.00 153.76 L169.00 154.44 L172.00 155.08 L175.00 155.70 L178.00 156.29 L181.00 156.86 L184.00 157.40 L187.00 157.92 L190.00 158.41 L193.00 158.88 L196.00 159.32 L199.00 159.74 L202.00 160.14 L205.00 160.52 L208.00 160.87 L211.00 161.20 L214.00 161.51 L217.00 161.79 L220.00 162.05 L223.00 162.29 L226.00 162.51 L229.00 162.70 L232.00 162.87 L235.00 163.01 L238.00 163.13 L241.00 163.22 L244.00 163.29 L247.00 163.33 L250.00 163.35 L253.00 163.33 L256.00 163.29 L259.00 163.21 L262.00 163.11 L265.00 162.96 L268.00 162.79 L271.00 162.57 L274.00 162.31 L277.00 162.01 L280.00 161.66 L283.00 161.26 L286.00 160.80 L289.00 160.28 L292.00 159.69 L295.00 159.03 L298.00 158.28 L301.00 157.43 L304.00 156.47 L307.00 155.37 L310.00 154.13 L313.00 152.70 L316.00 151.03 L319.00 149.09 L322.00 146.76 L325.00 143.92 L328.00 140.35 L331.00 135.60 L334.00 128.74 L337.00 116.68" fill="none" stroke="#006e63" stroke-width="2.5"/>
+        <path d="M250 200V163.35" stroke="#006e63" stroke-dasharray="4 4"/>
+        <circle cx="250" cy="163.35" r="4" fill="#006e63"/>
+        <circle id="risk-point" cx="310" cy="154.13" r="6" fill="#ad4c20" stroke="white" stroke-width="2"/>
+        <g text-anchor="middle"><text x="40" y="217">0</text><text x="190" y="217">0,5</text><text x="250" y="217">0,7</text><text x="340" y="217">1</text><text x="190" y="236">Предсказанная вероятность p →</text></g>
+        <g text-anchor="end"><text x="33" y="204">0</text><text x="33" y="144">1</text><text x="33" y="84">2</text><text x="33" y="24">3</text></g>
+        <text x="43" y="13">R(p) ↑</text><text x="206" y="151" style="fill:#006e63">минимум</text>
+      </svg>
+      <figcaption class="note">Зелёная точка — оптимум; оранжевая — ваш прогноз.</figcaption>
+    </figure>
+    <div class="control-label"><label for="probability">Прогноз <span class="math">p</span></label><output id="probability-value" for="probability">0,90</output></div>
+    <input id="probability" type="range" min="0.01" max="0.99" step="0.01" value="0.9" aria-label="Предсказанная вероятность p при истинной q равной 0,7">
+    <div class="stats" aria-live="polite" aria-atomic="true"><div class="stat">Средний log loss<strong id="risk-value">0,765</strong></div><div class="stat">Лишняя потеря = KL<strong id="kl-value">0,154</strong></div></div>
+    <p class="note">Вероятность 0,9 даёт тот же класс при пороге 0,5, что и 0,7, но излишняя уверенность увеличивает среднюю потерю.</p>
+    <p class="note">Это утверждение о среднем по ответам. Одна метка y не раскрывает истинную q; конечная выборка и ограничения модели не гарантируют идеальные вероятности после обучения.</p>
+    <noscript><p class="note">Без JavaScript показан прогноз p = 0,9; формулы и пояснения доступны.</p></noscript>
+  </section>
+
+  <section class="card" aria-labelledby="calibration">
+    <h2 id="calibration"><span class="num">03</span>Что такое калибровка?</h2>
+    <div>
+      <p><strong>Свойство:</strong> среди объектов с прогнозом около 0,8 примерно 80% должны быть единицами. Формально для бинарного прогноза <span class="math">p̂</span>:</p>
+      <div class="eq result"><div>P(Y = 1 | p̂ = r) = r.</div></div>
+      <p><strong>Процедура:</strong> фиксируем модель и учим преобразование <span class="math">g</span>: <span class="math">s → g(s)</span>, оценивающее <span class="math">P(Y = 1 | s)</span>. <a class="source" href="#ref-sklearn">[2]</a></p>
+      <h3>Как увидеть отклонение?</h3>
+      <p>На <strong>reliability diagram</strong> по X — средний прогноз группы, по Y — доля единиц. Пунктирная диагональ — идеальная калибровка. <a class="source" href="#ref-sklearn">[2]</a></p>
+      <div class="reliability-example">
+        <figure>
+          <svg viewBox="0 0 320 312" role="img" aria-labelledby="reliability-title reliability-desc">
+            <title id="reliability-title">Пример reliability diagram для пяти групп прогнозов</title>
+            <desc id="reliability-desc">В каждой группе 10 объектов. Средние прогнозы 0,1; 0,3; 0,5; 0,7; 0,9, а доли единиц соответственно 0,2; 0,4; 0,5; 0,6; 0,7. Точка 0,9; 0,7 лежит ниже диагонали: вероятность класса 1 завышена на 0,2.</desc>
+            <path d="M44 24V264H284" fill="none" stroke="#819493"/>
+            <path d="M44 144H284 M164 24V264 M44 24H284 M284 24V264" fill="none" stroke="#d8e1dc"/>
+            <path d="M44 264L284 24" fill="none" stroke="#819493" stroke-width="1.5" stroke-dasharray="5 5"/>
+            <path d="M68 216L116 168L164 144L212 120L260 96" fill="none" stroke="#006e63" stroke-width="2.5"/>
+            <path d="M260 96V48" fill="none" stroke="#ad4c20" stroke-width="2" stroke-dasharray="3 3"/>
+            <circle cx="260" cy="48" r="4" fill="#fffefb" stroke="#819493"/>
+            <g fill="#006e63" stroke="#fffefb" stroke-width="1.5">
+              <circle cx="68" cy="216" r="5"><title>Средний прогноз 0,1; единиц 2 из 10: доля 0,2</title></circle>
+              <circle cx="116" cy="168" r="5"><title>Средний прогноз 0,3; единиц 4 из 10: доля 0,4</title></circle>
+              <circle cx="164" cy="144" r="5"><title>Средний прогноз 0,5; единиц 5 из 10: доля 0,5</title></circle>
+              <circle cx="212" cy="120" r="5"><title>Средний прогноз 0,7; единиц 6 из 10: доля 0,6</title></circle>
+              <circle cx="260" cy="96" r="5" fill="#ad4c20"><title>Средний прогноз 0,9; единиц 7 из 10: доля 0,7</title></circle>
+            </g>
+            <g text-anchor="middle"><text x="44" y="282">0</text><text x="164" y="282">0,5</text><text x="284" y="282">1</text><text x="164" y="304">Средний прогноз p̂ →</text></g>
+            <g text-anchor="end"><text x="36" y="268">0</text><text x="36" y="148">0,5</text><text x="36" y="28">1</text></g>
+            <text x="44" y="13">Доля единиц ↑</text>
+            <text x="253" y="77" text-anchor="end" style="fill:#ad4c20">разрыв 0,2</text>
+          </svg>
+        </figure>
+        <table aria-label="Данные для reliability diagram">
+          <caption>Учебный пример: по 10 объектов в группе</caption>
+          <thead><tr><th scope="col">Среднее p̂</th><th scope="col">Единиц</th><th scope="col">Доля</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">0,1</th><td>2/10</td><td>0,2</td></tr>
+            <tr><th scope="row">0,3</th><td>4/10</td><td>0,4</td></tr>
+            <tr><th scope="row">0,5</th><td>5/10</td><td>0,5</td></tr>
+            <tr><th scope="row">0,7</th><td>6/10</td><td>0,6</td></tr>
+            <tr><th scope="row">0,9</th><td>7/10</td><td>0,7</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note"><strong>Читаем точку (0,9; 0,7):</strong> модель в среднем обещает 90%, но единиц 7 из 10. Ниже диагонали — вероятность класса 1 завышена, выше — занижена. Отрезки лишь соединяют группы; на малых группах частоты шумят.</p>
+    </div>
+    <div>
+      <h3>Калибровка и информативность</h3>
+      <p>Константа <span class="math">p̂ = P(Y = 1)</span> калибрована, но не различает объекты. Низкий log loss учитывает и калибровку, и способность различать риски; для проверки самой калибровки смотрят также диаграмму. <a class="source" href="#ref-sklearn">[2]</a></p>
+      <p class="note">Для нескольких классов можно проверять каждый класс: P(Y = k | p̂<sub>k</sub> = r) = r. Другая, более слабая проверка — <strong>top-label</strong>: среди прогнозов с максимальной вероятностью r доля верных классов должна быть r. Она не проверяет весь вектор вероятностей. <a class="source" href="#ref-temperature">[3]</a></p>
+    </div>
+  </section>
+</div>
+
+<section class="methods" aria-labelledby="methods">
+  <div class="methods-heading"><h2 id="methods"><span class="num">04</span>Основные методы посткалибровки</h2><p class="note">σ(u) = 1/(1 + e<sup>−u</sup>); s — исходный счёт; z — логиты; p — исходная вероятность.</p></div>
+  <div class="table-wrap"><table>
+    <thead><tr><th scope="col">Метод / семейство</th><th scope="col">Преобразование</th><th scope="col">Что подстраивает и где полезен</th><th scope="col">Ограничение</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Platt scaling <a class="source" href="#ref-article">[1]</a><br><span class="note">Параметрический</span></th><td><span class="math">p′ = σ(as + b)</span></td><td>Два параметра: наклон и сдвиг. Подгоняются по log loss; переводят бинарный счёт в вероятность.</td><td>Исправляет только искажения, описываемые сигмоидой.</td></tr>
+      <tr><th scope="row">Изотоническая регрессия <a class="source" href="#ref-beta">[4]</a><br><span class="note">Непараметрический</span></th><td><span class="math">p′ = g(s), &nbsp; g ↑</span></td><td>Гибкая неубывающая ступенчатая функция; стандартная подгонка минимизирует сумму квадратов ошибок.</td><td>Требует больше данных; ступени создают равенства оценок и могут менять AUC.</td></tr>
+      <tr><th scope="row">Temperature scaling <a class="source" href="#ref-temperature">[3]</a><br><span class="note">Параметрический</span></th><td><span class="math">p′<sub>k</sub> = softmax(z/T)<sub>k</sub></span><br><span class="note">T &gt; 0; бинарно p′ = σ(z/T).</span></td><td>Один T по log loss. T &gt; 1 смягчает вероятности, T &lt; 1 заостряет. Естественен для нескольких классов.</td><td>Сохраняет argmax, но не исправляет все виды искажений; общего сдвига нет.</td></tr>
+      <tr><th scope="row">Beta calibration <a class="source" href="#ref-beta">[4]</a><br><span class="note">Параметрический</span></th><td><span class="math">p′ = σ(a ln p − b ln(1 − p) + c)</span><br><span class="note">0 &lt; p &lt; 1; a, b ≥ 0 для неубывания.</span></td><td>Три параметра по log loss; исправляет асимметричные искажения бинарных вероятностей.</td><td>Нужны исходные вероятности. Содержит тождественное преобразование: a = b = 1, c = 0.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="workflow" aria-label="Как применять и проверять калибровку">
+  <div>
+    <div class="flow">Train: модель → Calibration: преобразование g → Test: оценка</div>
+    <p>Калибратор обучают на предсказаниях для объектов, на которых базовая модель не обучалась, — отдельная выборка или out-of-fold прогнозы. Качество проверяют на независимом тесте. <a class="source" href="#ref-sklearn">[2]</a></p>
+  </div>
+  <div>
+    <div class="flow">Вероятности меняются; порядок может сохраниться</div>
+    <p>Строго возрастающее преобразование бинарного счёта сохраняет AUC. Например, у Platt это верно при a &gt; 0; изотоническая регрессия может объединить оценки. Улучшение на новых данных проверяют, а не предполагают.</p>
+  </div>
+</section>
+
+<footer>
+  <p>Основа слайда: <a id="ref-article" href="https://alexanderdyakonov.wordpress.com/2018/03/12/логистическая-функция-ошибки/">[1] А. Дьяконов, «Логистическая функция ошибки», 12.03.2018</a>. Дополнения о калибровке: <a id="ref-sklearn" href="https://scikit-learn.org/stable/modules/calibration.html">[2] scikit-learn: Probability calibration</a> · <a id="ref-temperature" href="https://proceedings.mlr.press/v70/guo17a.html">[3] Guo et al., 2017</a> · <a id="ref-beta" href="https://proceedings.mlr.press/v54/kull17a.html">[4] Kull et al., 2017</a>.</p>
+  <p>Натуральные логарифмы, без весов классов. Рядом: <a href="logistic-regression-cheatsheet.html">логистическая регрессия и KL</a> · <a href="roc-auc-cheatsheet.html">ROC и AUC</a>. График — учебный расчёт, а не эксперимент из статьи.</p>
+</footer>
+</main>
+<script>
+(() => {
+  'use strict';
+  const q = 0.7;
+  const risk = p => -q * Math.log(p) - (1 - q) * Math.log1p(-p);
+  const entropy = risk(q);
+  const x = p => 40 + 300 * p;
+  const y = loss => 200 - 60 * loss;
+  const format = (v, digits = 3) => v.toFixed(digits).replace('.', ',');
+  const points = [];
+  for (let i = 1; i < 1000; i++) {
+    const p = i / 1000;
+    const loss = risk(p);
+    if (loss <= 3) points.push(`${points.length ? 'L' : 'M'}${x(p).toFixed(2)} ${y(loss).toFixed(2)}`);
+  }
+  document.getElementById('risk-path').setAttribute('d', points.join(' '));
+  const slider = document.getElementById('probability');
+  function update() {
+    const p = Number(slider.value);
+    const loss = risk(p);
+    document.getElementById('probability-value').textContent = format(p, 2);
+    document.getElementById('risk-value').textContent = format(loss);
+    document.getElementById('kl-value').textContent = format(Math.max(0, loss - entropy));
+    document.getElementById('risk-point').setAttribute('cx', x(p));
+    document.getElementById('risk-point').setAttribute('cy', y(loss));
+    document.getElementById('risk-desc').textContent = `Истинная вероятность 0,7. Прогноз ${format(p, 2)} даёт ожидаемый log loss ${format(loss)} и KL ${format(Math.max(0, loss - entropy))}. Минимум ${format(entropy)} при p = 0,7.`;
+  }
+  slider.addEventListener('input', update);
+  document.getElementById('print').addEventListener('click', () => window.print());
+  update();
+})();
+</script>
+</body>
+</html>

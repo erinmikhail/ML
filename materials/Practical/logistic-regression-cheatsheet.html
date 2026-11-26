@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Последовательный вывод логистической регрессии: почему логарифм шансов, sigmoid и softmax, правдоподобие, градиенты, кросс-энтропия и KL-дивергенция.">
+  <title>Логистическая регрессия — вывод формул</title>
+  <style>
+    :root { color-scheme: light; --ink:#172d35; --muted:#52666c; --accent:#006e63; --line:#d8e1dc; --paper:#fffefb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:#eeefe8; color:var(--ink); font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:1160px; margin:36px auto; padding:44px 48px 30px; background:var(--paper); border:1px solid var(--line); border-radius:16px; }
+    header { border-bottom:2px solid var(--ink); padding-bottom:24px; }
+    .eyebrow { color:var(--accent); font-size:11px; font-weight:750; letter-spacing:.17em; text-transform:uppercase; }
+    h1 { font-size:clamp(27px,4vw,42px); letter-spacing:-.045em; line-height:1.12; margin:12px 0; font-weight:750; }
+    .intro { max-width:820px; margin:0; color:var(--muted); }
+    .toolbar { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+    button { border:1px solid var(--line); border-radius:7px; background:transparent; padding:8px 12px; color:var(--ink); cursor:pointer; font:inherit; font-size:12px; }
+    button:hover { background:#e8f3ee; }
+    button:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    .route { display:flex; flex-wrap:wrap; gap:7px; margin-top:20px; font-size:12px; font-weight:650; }
+    .route span { background:#edf3ee; padding:5px 9px; border-radius:4px; }
+    .route b { align-self:center; color:var(--accent); }
+    .notation { padding:18px 0; color:var(--muted); font-size:13px; }
+    .notation strong { color:var(--ink); }
+    .columns { display:grid; grid-template-columns:1fr 1fr; gap:32px; }
+    .column + .column { border-left:1px solid var(--line); padding-left:32px; }
+    h2 { font-size:21px; letter-spacing:-.025em; line-height:1.25; margin:0 0 6px; }
+    .subtitle { margin:0 0 23px; color:var(--muted); font-size:13px; }
+    .step { margin:0 0 23px; break-inside:avoid; }
+    h3 { display:flex; align-items:baseline; gap:9px; margin:0 0 7px; font-size:15px; }
+    .num { color:var(--accent); font:700 12px ui-monospace,monospace; }
+    p { margin:7px 0; }
+    .eq { font-family:"Cambria Math","STIX Two Math","Times New Roman",serif; font-size:19px; line-height:1.75; margin:10px 0; overflow-x:auto; padding:2px 0; }
+    .eq.small { font-size:17px; }
+    .eq div { white-space:nowrap; }
+    .result { background:#eef6f1; border-left:3px solid var(--accent); padding:9px 12px; border-radius:0 6px 6px 0; }
+    .math { font-family:"Cambria Math","Times New Roman",serif; font-size:1.09em; }
+    sub,sup { font-size:.7em; line-height:0; }
+    .frac { display:inline-flex; flex-direction:column; text-align:center; vertical-align:middle; line-height:1.25; margin:0 .14em; }
+    .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .2em .08em; }
+    .frac > span:last-child { padding:.08em .2em 0; }
+    .note { font-size:12px; color:var(--muted); }
+    .bottom { border-top:2px solid var(--ink); padding-top:18px; margin-top:2px; display:grid; grid-template-columns:1.2fr 1fr; gap:28px; }
+    .bottom h2 { font-size:17px; }
+    .bottom p { font-size:13px; }
+    .bottom .eq { font-size:18px; }
+    .information { border-top:2px solid var(--ink); margin-top:25px; padding-top:22px; }
+    .info-grid { display:grid; grid-template-columns:1fr 1fr; gap:0 32px; }
+    .information > .subtitle { margin-bottom:20px; }
+    a { color:var(--accent); text-underline-offset:3px; }
+    footer { margin-top:20px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:11px; }
+    @media (max-width:760px) {
+      main { margin:0; padding:25px 20px; border:0; border-radius:0; }
+      .columns,.bottom,.info-grid { grid-template-columns:1fr; gap:14px; }
+      .column + .column { border-left:0; padding-left:0; border-top:1px solid var(--line); padding-top:22px; }
+      .toolbar { align-items:flex-start; }
+      .eq { font-size:18px; }
+    }
+    @media print {
+      @page { size:A4; margin:12mm; }
+      body { background:white; font-size:10pt; line-height:1.35; }
+      main { max-width:none; margin:0; padding:0; border:0; border-radius:0; }
+      button { display:none; }
+      header { padding-bottom:12px; }
+      h1 { font-size:27pt; }
+      h2 { font-size:16pt; }
+      h3 { font-size:11pt; }
+      .columns { display:block; }
+      .column + .column { break-before:page; border:0; padding:0; }
+      .subtitle { margin-bottom:13px; }
+      .step { margin-bottom:13px; }
+      .eq,.eq.small { font-size:13pt; margin:6px 0; overflow:visible; }
+      .note { font-size:9pt; }
+      .notation { padding:10px 0; font-size:10pt; }
+      .route { margin-top:12px; font-size:9pt; }
+      .result,.route span { print-color-adjust:exact; -webkit-print-color-adjust:exact; }
+      .bottom { margin-top:15px; gap:18px; break-inside:avoid; }
+      .bottom p { font-size:9pt; }
+      .bottom .eq { font-size:12pt; }
+      .information { break-before:page; margin-top:0; }
+      .info-grid { display:block; }
+      footer { font-size:8pt; }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div class="toolbar">
+      <span class="eyebrow">Машинное обучение / шпаргалка с выводом</span>
+      <button type="button" onclick="window.print()" aria-label="Распечатать шпаргалку или сохранить в PDF">Печать / PDF</button>
+    </div>
+    <h1>Логистическая регрессия</h1>
+    <p class="intro">Как из линейной модели получить вероятности классов, функцию потерь и правило обучения. Каждый следующий шаг следует из предыдущего.</p>
+    <div class="route" aria-label="Логика вывода">
+      <span>Линейный логарифм шансов</span><b aria-hidden="true">→</b><span>Вероятности</span><b aria-hidden="true">→</b><span>Правдоподобие</span><b aria-hidden="true">→</b><span>Потери</span><b aria-hidden="true">→</b><span>Градиент</span>
+    </div>
+  </header>
+  <div class="notation"><strong>Обозначения.</strong> <span class="math">x ∈ ℝ<sup>d</sup></span> — признаки одного объекта; <span class="math">w</span> — веса, <span class="math">b</span> — смещение, <span class="math">z = wᵀx + b</span> — линейный счёт (логит). В выборке <span class="math">n</span> объектов. Все логарифмы — натуральные.</div>
+
+  <div class="columns">
+    <section class="column" aria-labelledby="binary">
+      <h2 id="binary">01 / Один целевой класс</h2>
+      <p class="subtitle">Бинарная классификация: <span class="math">y ∈ {0, 1}</span>, «принадлежит классу / нет». Это два исхода, а не обучение на единственном классе.</p>
+
+      <section class="step">
+        <h3><span class="num">1.</span> Предполагаем линейный логарифм шансов</h3>
+        <p>Пусть <span class="math">p = P(y = 1 | x)</span>. <strong>Почему не положить p = wᵀx + b?</strong> Линейная функция может выйти за пределы [0, 1]. Нужна шкала, на которой допустимо любое вещественное число.</p>
+        <p><strong>Почему отношение?</strong> Шансы <span class="math">p/(1 − p)</span> сравнивают два исхода: при <span class="math">p = 0.8</span> они равны 4 — класс 1 вчетверо вероятнее класса 0. Но шансы всегда положительны.</p>
+        <p><strong>Почему логарифм?</strong> Он переводит шансы из <span class="math">(0, ∞)</span> в <span class="math">ℝ</span>. Равные вероятности дают 0; перестановка классов меняет только знак. Теперь удобно <strong>предположить линейную зависимость</strong>:</p>
+        <div class="eq"><div>ln <span class="frac"><span>p</span><span>1 − p</span></span> = z = wᵀx + b.</div></div>
+        <p>Логарифм также превращает произведение в сумму: увеличение признака <span class="math">x<sub>j</sub></span> на 1 при прочих равных прибавляет <span class="math">w<sub>j</sub></span> к логарифму шансов, то есть <strong>умножает шансы на e<sup>wⱼ</sup></strong>.</p>
+        <p class="note">Итоговая цель — вероятность p; логарифм шансов служит промежуточной шкалой. Это удобный выбор модели, а не единственно возможный: ограничение p ∈ (0, 1) само по себе не требует именно логарифма шансов.</p>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">2.</span> Решаем уравнение относительно p</h3>
+        <div class="eq"><div><span class="frac"><span>p</span><span>1 − p</span></span> = e<sup>z</sup> ⇒ p = e<sup>z</sup>(1 − p)</div><div>⇒ p(1 + e<sup>z</sup>) = e<sup>z</sup></div></div>
+        <div class="eq result"><div>p = <span class="frac"><span>e<sup>z</sup></span><span>1 + e<sup>z</sup></span></span> = <span class="frac"><span>1</span><span>1 + e<sup>−z</sup></span></span> = σ(z).</div></div>
+        <p>Получили <strong>сигмоиду</strong>. Для второго исхода <span class="math">P(y = 0 | x) = 1 − p</span>.</p>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">3.</span> Записываем вероятность верного ответа</h3>
+        <p>Оба значения <span class="math">y</span> объединяет распределение Бернулли:</p>
+        <div class="eq"><div>P(y | x) = p<sup>y</sup>(1 − p)<sup>1−y</sup>.</div></div>
+        <p>При <span class="math">y = 1</span> остаётся <span class="math">p</span>, при <span class="math">y = 0</span> — <span class="math">1 − p</span>. Для независимых наблюдений вероятности перемножаются:</p>
+        <div class="eq"><div>L(w, b) = ∏<sub>i=1</sub><sup>n</sup> p<sub>i</sub><sup>yᵢ</sup>(1 − p<sub>i</sub>)<sup>1−yᵢ</sup>.</div></div>
+        <p>Выбираем параметры, максимизирующие <span class="math">L</span>: наблюдаемые ответы должны быть как можно вероятнее.</p>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">4.</span> Превращаем максимум в минимум</h3>
+        <p>Логарифм монотонен и превращает произведение в сумму. Минус меняет максимум на минимум, деление на <span class="math">n</span> даёт среднюю потерю:</p>
+        <div class="eq small"><div>J = −<span class="frac"><span>1</span><span>n</span></span> ln L = <span class="frac"><span>1</span><span>n</span></span> ∑<sub>i=1</sub><sup>n</sup> ℓ<sub>i</sub>.</div></div>
+        <div class="eq result small"><div>ℓ = −y ln p − (1 − y) ln(1 − p).</div></div>
+        <p>Это <strong>бинарная кросс-энтропия</strong> (<a href="#information">смысл и связь с KL ниже</a>). Подставляя <span class="math">ln p = z − ln(1 + e<sup>z</sup>)</span> и <span class="math">ln(1 − p) = −ln(1 + e<sup>z</sup>)</span>, получаем:</p>
+        <div class="eq"><div>ℓ = ln(1 + e<sup>z</sup>) − yz.</div></div>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">5.</span> Дифференцируем и получаем градиент</h3>
+        <p>Из последней формы потерь сразу следует:</p>
+        <div class="eq"><div><span class="frac"><span>∂ℓ</span><span>∂z</span></span> = <span class="frac"><span>e<sup>z</sup></span><span>1 + e<sup>z</sup></span></span> − y = p − y.</div></div>
+        <p>Так как <span class="math">∂z/∂w = x</span> и <span class="math">∂z/∂b = 1</span>, по правилу цепочки:</p>
+        <div class="eq result"><div>∇<sub>w</sub>J = <span class="frac"><span>1</span><span>n</span></span> ∑<sub>i=1</sub><sup>n</sup> (p<sub>i</sub> − y<sub>i</sub>)x<sub>i</sub>,</div><div><span class="frac"><span>∂J</span><span>∂b</span></span> = <span class="frac"><span>1</span><span>n</span></span> ∑<sub>i=1</sub><sup>n</sup> (p<sub>i</sub> − y<sub>i</sub>).</div></div>
+        <p class="note">Та же производная через сигмоиду: σ′(z) = p(1 − p); ∂ℓ/∂p = (p − y)/[p(1 − p)]. При перемножении остаётся p − y.</p>
+      </section>
+    </section>
+
+    <section class="column" aria-labelledby="multiclass">
+      <h2 id="multiclass">02 / Несколько классов</h2>
+      <p class="subtitle">Многоклассовая классификация: <span class="math">y ∈ {1, …, K}</span>. У каждого объекта ровно один класс; <span class="math">p<sub>k</sub> = P(y = k | x)</span>.</p>
+
+      <section class="step">
+        <h3><span class="num">1.</span> Обобщаем логарифм шансов</h3>
+        <p>Задаём счёт каждому классу: <span class="math">z<sub>k</sub> = w<sub>k</sub>ᵀx + b<sub>k</sub></span>. Относительно опорного класса <span class="math">K</span> предполагаем:</p>
+        <div class="eq"><div>ln <span class="frac"><span>p<sub>k</sub></span><span>p<sub>K</sub></span></span> = z<sub>k</sub> − z<sub>K</sub></div><div>⇒ p<sub>k</sub> = p<sub>K</sub> e<sup>z<sub>k</sub>−z<sub>K</sub></sup>.</div></div>
+        <p class="note">Та же идея: сравниваем вероятности классов на неограниченной шкале. Для любой пары ln(p<sub>k</sub>/p<sub>j</sub>) = z<sub>k</sub> − z<sub>j</sub>; опорный класс нужен лишь для записи.</p>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">2.</span> Нормируем вероятности: сумма равна 1</h3>
+        <p>Суммируем полученное выражение по всем классам:</p>
+        <div class="eq"><div>1 = ∑<sub>j=1</sub><sup>K</sup> p<sub>j</sub> = p<sub>K</sub> e<sup>−z<sub>K</sub></sup> ∑<sub>j=1</sub><sup>K</sup> e<sup>zⱼ</sup>.</div></div>
+        <p>Выражаем <span class="math">p<sub>K</sub></span> и подставляем в формулу для <span class="math">p<sub>k</sub></span> — получаем <strong>softmax</strong>:</p>
+        <div class="eq result"><div>p<sub>k</sub> = <span class="frac"><span>e<sup>zₖ</sup></span><span>∑<sub>j=1</sub><sup>K</sup> e<sup>zⱼ</sup></span></span>.</div></div>
+        <p class="note">Вероятности положительны и в сумме дают 1. Общая прибавка ко всем z не меняет p: важны только разности счетов.</p>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">3.</span> Выбираем вероятность истинного класса</h3>
+        <p>Введём <span class="math">t<sub>k</sub> = 1</span>, если <span class="math">y = k</span>, иначе <span class="math">t<sub>k</sub> = 0</span>. Это one-hot кодирование; <span class="math">∑<sub>k</sub> t<sub>k</sub> = 1</span>.</p>
+        <div class="eq"><div>P(y | x) = ∏<sub>k=1</sub><sup>K</sup> p<sub>k</sub><sup>tₖ</sup> = p<sub>y</sub>.</div></div>
+        <p>Для независимых наблюдений:</p>
+        <div class="eq"><div>L = ∏<sub>i=1</sub><sup>n</sup> ∏<sub>k=1</sub><sup>K</sup> p<sub>ik</sub><sup>tᵢₖ</sup>.</div></div>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">4.</span> Берём отрицательный логарифм</h3>
+        <p>Снова минимизируем <span class="math">J = −(1/n) ln L = (1/n)∑<sub>i</sub> ℓ<sub>i</sub></span>. Потеря на одном объекте:</p>
+        <div class="eq result"><div>ℓ = −∑<sub>k=1</sub><sup>K</sup> t<sub>k</sub> ln p<sub>k</sub> = −ln p<sub>y</sub>.</div></div>
+        <p>Это <strong>многоклассовая кросс-энтропия</strong>. Подставляем <span class="math">ln p<sub>k</sub> = z<sub>k</sub> − ln ∑<sub>j</sub> e<sup>zⱼ</sup></span> и используем <span class="math">∑<sub>k</sub> t<sub>k</sub> = 1</span>:</p>
+        <div class="eq"><div>ℓ = ln ∑<sub>j=1</sub><sup>K</sup> e<sup>zⱼ</sup> − ∑<sub>k=1</sub><sup>K</sup> t<sub>k</sub>z<sub>k</sub>.</div></div>
+      </section>
+
+      <section class="step">
+        <h3><span class="num">5.</span> Дифференцируем по счёту каждого класса</h3>
+        <div class="eq"><div><span class="frac"><span>∂ℓ</span><span>∂z<sub>k</sub></span></span> = <span class="frac"><span>e<sup>zₖ</sup></span><span>∑<sub>j=1</sub><sup>K</sup> e<sup>zⱼ</sup></span></span> − t<sub>k</sub> = p<sub>k</sub> − t<sub>k</sub>.</div></div>
+        <p>По правилу цепочки для каждого <span class="math">k</span>:</p>
+        <div class="eq result"><div>∇<sub>wₖ</sub>J = <span class="frac"><span>1</span><span>n</span></span> ∑<sub>i=1</sub><sup>n</sup> (p<sub>ik</sub> − t<sub>ik</sub>)x<sub>i</sub>,</div><div><span class="frac"><span>∂J</span><span>∂b<sub>k</sub></span></span> = <span class="frac"><span>1</span><span>n</span></span> ∑<sub>i=1</sub><sup>n</sup> (p<sub>ik</sub> − t<sub>ik</sub>).</div></div>
+        <p class="note">Та же структура, что и в бинарном случае: «предсказанная вероятность − правильный ответ», умноженные на признаки.</p>
+      </section>
+    </section>
+  </div>
+
+  <section class="bottom" aria-label="Обучение и связь двух моделей">
+    <div>
+      <h2>Как обучать и предсказывать</h2>
+      <div class="eq"><div>θ ← θ − η∇<sub>θ</sub>J, &nbsp; η &gt; 0.</div></div>
+      <p><span class="math">θ</span> — все веса и смещения, <span class="math">η</span> — шаг обучения. Повторяем обновление. Если вероятность истинного класса занижена, градиентный шаг повышает его счёт для данного объекта.</p>
+      <p><strong>Ответ модели:</strong> в бинарном случае <span class="math">ŷ = 1</span> при <span class="math">p ≥ 0.5</span> (то есть <span class="math">z ≥ 0</span>); в многоклассовом <span class="math">ŷ = argmax<sub>k</sub> p<sub>k</sub> = argmax<sub>k</sub> z<sub>k</sub></span>. Порог 0.5 предполагает одинаковую цену ошибок.</p>
+    </div>
+    <div>
+      <h2>Сигмоида — частный случай softmax</h2>
+      <div class="eq"><div>K = 2: &nbsp; p<sub>1</sub> = <span class="frac"><span>e<sup>z₁</sup></span><span>e<sup>z₁</sup> + e<sup>z₂</sup></span></span> = σ(z<sub>1</sub> − z<sub>2</sub>).</div></div>
+      <p>Разность двух линейных счетов тоже линейна. Поэтому для двух исходов достаточно одного логита.</p>
+      <p><strong>Не путать:</strong> если у объекта может быть несколько меток одновременно, используют отдельные сигмоиды и сумму бинарных потерь. Softmax описывает выбор ровно одного класса.</p>
+    </div>
+  </section>
+  <section class="information" aria-labelledby="information">
+    <h2 id="information">03 / Кросс-энтропия и KL: почему эта потеря?</h2>
+    <p class="subtitle">Для фиксированного объекта x обозначим через q = (q₁, …, q<sub>K</sub>) целевое распределение классов, через p — предсказание модели. Сумма вероятностей в каждом распределении равна 1.</p>
+    <div class="info-grid">
+      <section class="step">
+        <h3><span class="num">1.</span> От неожиданности к кросс-энтропии</h3>
+        <p>Если модель дала наступившему классу вероятность <span class="math">p<sub>k</sub></span>, его «неожиданность» равна <span class="math">−ln p<sub>k</sub></span>: чем меньше вероятность, тем больше штраф. Усредняем по целевому распределению <span class="math">q</span>:</p>
+        <div class="eq result"><div>H(q, p) = −∑<sub>k=1</sub><sup>K</sup> q<sub>k</sub> ln p<sub>k</sub>.</div></div>
+        <p>Это <strong>кросс-энтропия</strong>: средняя неожиданность ответов из <span class="math">q</span>, если оценивать их вероятностями <span class="math">p</span>. При <span class="math">p = q</span> получаем <strong>энтропию самого q</strong>:</p>
+        <div class="eq"><div>H(q) = −∑<sub>k=1</sub><sup>K</sup> q<sub>k</sub> ln q<sub>k</sub>.</div></div>
+        <p class="note">H(q) описывает неопределённость целевых ответов. Например, для двух равновероятных классов H(q) = ln 2; для однозначного ответа H(q) = 0. Единица при натуральном логарифме — нат.</p>
+      </section>
+      <section class="step">
+        <h3><span class="num">2.</span> KL — добавка из-за несовпадения распределений</h3>
+        <p><strong>KL-дивергенция</strong> сравнивает <span class="math">q</span> с <span class="math">p</span>. Раскрываем логарифм отношения:</p>
+        <div class="eq"><div>D<sub>KL</sub>(q ∥ p) = ∑<sub>k</sub> q<sub>k</sub> ln <span class="frac"><span>q<sub>k</sub></span><span>p<sub>k</sub></span></span></div><div>= ∑<sub>k</sub> q<sub>k</sub> ln q<sub>k</sub> − ∑<sub>k</sub> q<sub>k</sub> ln p<sub>k</sub></div><div>= −H(q) + H(q, p).</div></div>
+        <div class="eq result"><div>H(q, p) = H(q) + D<sub>KL</sub>(q ∥ p).</div></div>
+        <p><span class="math">D<sub>KL</sub> ≥ 0</span>, причём ноль достигается только при <span class="math">p = q</span> (неравенство Гиббса). Значит, кросс-энтропия минимальна при совпадении распределений, а её минимум — <span class="math">H(q)</span>.</p>
+        <p class="note">KL не является метрикой: обычно D<sub>KL</sub>(q ∥ p) ≠ D<sub>KL</sub>(p ∥ q). Слагаемые с q<sub>k</sub> = 0 считаются нулевыми; если q<sub>k</sub> &gt; 0, но p<sub>k</sub> = 0, KL бесконечна.</p>
+      </section>
+      <section class="step">
+        <h3><span class="num">3.</span> Почему это та же цель обучения?</h3>
+        <p>При фиксированном <span class="math">q</span> его энтропия не зависит от параметров модели. Поэтому:</p>
+        <div class="eq result small"><div>min<sub>θ</sub> H(q, p<sub>θ</sub>) ⇔ min<sub>θ</sub> D<sub>KL</sub>(q ∥ p<sub>θ</sub>).</div></div>
+        <p>Если <span class="math">q(· | x)</span> — истинное распределение ответов, то ожидаемая потеря <span class="math">−ln p<sub>θ</sub>(y | x)</span> равна <span class="math">H(q(· | x), p<sub>θ</sub>(· | x))</span>. Усреднение по объектам сохраняет эту связь.</p>
+        <p>Истинное <span class="math">q</span> обычно неизвестно. Средняя потеря на выборке оценивает эту ожидаемую кросс-энтропию. Так <strong>максимизация правдоподобия</strong> приводит к приближению распределения ответов через <strong>минимизацию KL</strong>.</p>
+        <p class="note">Линейная модель может не уметь представить истинное q; тогда даже оптимальные параметры не обязательно дают KL = 0.</p>
+      </section>
+      <section class="step">
+        <h3><span class="num">4.</span> Возвращаемся к формулам шпаргалки</h3>
+        <p>Для одной наблюдаемой метки берём целевой вектор <span class="math">t</span> в формате one-hot. У него <span class="math">H(t) = 0</span>, поэтому:</p>
+        <div class="eq result"><div>H(t, p) = D<sub>KL</sub>(t ∥ p) = −ln p<sub>y</sub>.</div></div>
+        <p>В бинарном случае <span class="math">t = (1 − y, y)</span>, а предсказание — <span class="math">(1 − p, p)</span>. Подставляем их в определение:</p>
+        <div class="eq small"><div>H(t, (1 − p, p))</div><div>= −(1 − y) ln(1 − p) − y ln p.</div></div>
+        <p>Получили прежнюю бинарную потерю. Например, при <span class="math">y = 1</span> прогноз <span class="math">p = 0.8</span> даёт <span class="math">ℓ ≈ 0.223</span>, а <span class="math">p = 0.1</span> — <span class="math">ℓ ≈ 2.303</span>: уверенная ошибка штрафуется сильнее.</p>
+        <p class="note">One-hot описывает наблюдаемую метку, а не доказывает, что истинный ответ при данном x всегда однозначен. Для мягких целевых меток H(q) может быть положительной: кросс-энтропия и KL тогда отличаются на константу.</p>
+      </section>
+    </div>
+  </section>
+  <footer>Вывод для линейных логитов, независимых наблюдений, без регуляризации и весов классов. На практике потери вычисляют напрямую из логитов устойчивыми реализациями softplus / log-sum-exp.</footer>
+</main>
+</body>
+</html>

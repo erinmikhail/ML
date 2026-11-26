@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Градиентный бустинг по шагам. Интерактивный расчёт для квадратичной ошибки, MAE и log loss. Сравнение XGBoost, LightGBM и CatBoost.">
+<title>Градиентный бустинг · Интерактивная шпаргалка</title>
+<style>
+:root{color-scheme:light;--ink:#193936;--muted:#496360;--teal:#00695d;--line:#cbdad0;--soft:#eff5ee;--paper:#fffefa;--orange:#9a451d;--serif:Georgia,"Times New Roman",serif}
+*{box-sizing:border-box}body{margin:0;background:#edf0e9;color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}main{max-width:1140px;margin:24px auto;padding:30px 42px;background:var(--paper);border:1px solid var(--line);border-radius:15px}
+header{border-bottom:2px solid var(--ink);padding-bottom:20px}h1,h2,h3,p,figure{margin:0}h1{font-size:clamp(2.25rem,5vw,3.75rem);line-height:1.08;letter-spacing:-.05em;margin:14px 0 10px}h2{font-size:1.5rem;line-height:1.22;letter-spacing:-.025em;margin:0 0 10px}h3{font-size:1.04rem;line-height:1.35;margin:0 0 6px}p+p{margin-top:8px}a{color:var(--teal);text-underline-offset:3px}.toolbar,.controls,.legend,.section-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.toolbar,.section-head{justify-content:space-between}.toolbar{font-size:.82rem;color:var(--muted)}.intro{max-width:87ch}.source,.hint,figcaption,footer{color:var(--muted);font-size:.81rem}.source{margin-top:9px}.math{font:1.12em/1.45 var(--serif)}.eq{font:1.18rem/1.55 var(--serif);margin:7px 0;overflow-wrap:anywhere}sub,sup{font-size:.72em;line-height:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}section{margin:24px 0}.theory article+article{margin-top:14px}.highlight{border-left:3px solid var(--teal);background:var(--soft);padding:8px 12px}.lab{border:1px solid #b6cbc1;border-radius:10px;overflow:hidden}.lab header{background:var(--soft);border-bottom:1px solid var(--line);padding:15px 18px}.lab h2{margin-bottom:5px}.lab-body{padding:16px 18px}.controls{gap:9px 22px;margin-top:12px}.controls label{font-size:.88rem;font-weight:650}.controls select{margin-left:3px}button,select{font:inherit;font-size:.86rem;color:var(--ink);background:var(--paper);border:1px solid #a6bdb1;border-radius:6px;padding:5px 9px;cursor:pointer}button:disabled{opacity:.4;cursor:default}:focus-visible{outline:3px solid #236b9b;outline-offset:3px}input[type=range]{accent-color:var(--teal);vertical-align:middle;width:108px;cursor:pointer}output{font-variant-numeric:tabular-nums}.stepper{display:flex;align-items:center;gap:7px}.stepper button{min-width:32px}.lab-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}.legend{font-size:.8rem;color:var(--muted);gap:8px 14px}.legend span{display:flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border:2px solid var(--orange);border-radius:50%}.stroke{width:20px;border-bottom:3px solid var(--teal)}.dash{width:20px;border-bottom:2px dashed #788882}canvas{display:block;width:100%;height:230px}.readout{padding:14px;background:#f2f5ef;border-radius:8px}.metric{font:700 1.48rem/1.3 system-ui;color:var(--teal);margin:4px 0 9px;font-variant-numeric:tabular-nums}.readout p{font-size:.89rem}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;text-align:left;font-size:.91rem}td,th{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{color:var(--muted);background:#f2f5ef;font-size:.81rem}caption{text-align:left;color:var(--muted);font-size:.81rem;padding:8px 0}.examples th,.examples td{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}.examples td:first-child,.examples th:first-child{text-align:left}.examples tbody tr:nth-child(odd){background:#f7f9f4}.examples td:nth-last-child(2){color:var(--teal)}details{margin-top:10px}summary{cursor:pointer;color:var(--teal);font-weight:650}.knobs{margin:0;padding-left:1.2em}.knobs li{margin:6px 0}.compare{border-top:2px solid var(--ink);padding-top:18px}.libraries{margin-top:12px;table-layout:fixed}.libraries th:first-child{width:16%}.libraries code{overflow-wrap:anywhere;font-size:.9em}.libraries a{white-space:nowrap}.links{display:flex;flex-wrap:wrap;gap:12px}footer{border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:800px){main{margin:0;padding:20px 16px;border:0;border-radius:0}.grid,.lab-grid{grid-template-columns:minmax(0,1fr);gap:16px}.libraries{min-width:745px}.lab-body,.lab header{padding:12px}.controls{align-items:flex-start}.examples{font-size:.82rem}.examples td,.examples th{padding:6px}.toolbar{align-items:flex-start}canvas{height:195px}}
+@media print{@page{size:A4 landscape;margin:12mm}main{max-width:none;margin:0;padding:0;border:0}body{background:white;font-size:10pt}h1{font-size:24pt}.toolbar,#print,.stepper button,input[type=range]{display:none}.grid,.lab-grid{grid-template-columns:repeat(2,minmax(0,1fr))}section{margin:12px 0}h2{font-size:16pt}.eq{font-size:12pt}.scroll{overflow:visible}.libraries{min-width:0}.lab,.compare,tr,article{break-inside:avoid}.controls,.lab header{padding:4px 8px}.readout,.highlight,thead th{print-color-adjust:exact}canvas{height:180px}.lab-body{padding:8px 12px}}
+.growth-demo {margin:18px 0 24px;padding:16px;border:1px solid var(--line);border-radius:10px}
+.growth-demo h3 {font-size:1.17rem}
+.growth-picker {display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:13px 0}
+.growth-picker button[aria-pressed="true"] {background:var(--ink);color:white;border-color:var(--ink)}
+.growth-panels {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.growth-panel {min-width:0;border:1px solid var(--line);border-radius:8px;padding:12px;background:#f7f9f4}
+.growth-panel h4 {font-size:1rem;margin:0}
+.growth-panel h4 code {font-size:.75rem;font-weight:500;color:var(--muted)}
+.growth-tree {position:relative;height:186px;margin:8px 0;background:var(--paper);border-radius:6px}
+.growth-node {position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;font:650 .82rem/1 system-ui;font-variant-numeric:tabular-nums;z-index:1}
+.growth-test {width:27px;height:27px;background:#e4f0e8;border:1px solid #719081;border-radius:50%}
+.growth-leaf {min-width:24px;padding:4px 3px;border:1px solid #b6c7bd;border-radius:3px;background:var(--paper)}
+.growth-test.fresh {border:3px double #743b19;background:#ffdfb4;color:#562a10}
+.growth-neck,.growth-fork {position:absolute;border-color:#839c90;border-style:solid}
+.growth-neck {border-width:0 0 0 1px;height:22px}
+.growth-fork {border-width:1px 1px 0;height:23px;border-radius:4px 4px 0 0}
+.growth-count {font-weight:650;font-size:.81rem;color:var(--teal)}
+.growth-note {font-size:.86rem;margin-top:5px}
+.growth-keys {font-size:.86rem;color:var(--muted)}
+.growth-keys b {color:#743b19}
+.growth-data {width:max-content;min-width:55%;font-variant-numeric:tabular-nums;margin-top:5px}
+.growth-data td,.growth-data th {text-align:center;padding:4px 12px}
+.growth-data th[scope="row"] {text-align:left}
+@media(max-width:820px){.growth-panels{grid-template-columns:minmax(0,1fr)}.growth-tree{max-width:470px;margin-inline:auto}.growth-data th,.growth-data td{padding:4px 6px}}
+@media print{.growth-picker{display:none}.growth-panels{grid-template-columns:repeat(3,minmax(0,1fr))}.growth-demo{break-inside:avoid}.growth-node{print-color-adjust:exact}.compare{break-inside:auto}}
+.bv-grid {display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:30px;align-items:start;margin:16px 0}
+.bv-figure {position:relative;padding:12px 14px;background:#f4f7f1;border:1px solid var(--line);border-radius:9px}
+.bv-figure .bv-defs {position:absolute;width:0;height:0;overflow:hidden}
+.bv-targets {table-layout:fixed}
+.bv-targets th,.bv-targets td {padding:4px;text-align:center;vertical-align:middle;border:0}
+.bv-targets th {font-size:.81rem;line-height:1.25;color:var(--ink);background:transparent}
+.bv-targets th:first-child {width:23%;text-align:left}
+.bv-targets svg {display:block;width:100%;max-width:126px;margin:auto}
+.bv-figure figcaption {display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.bv-figure figcaption span {display:inline-flex;align-items:center;gap:5px}
+.bv-figure figcaption svg {width:15px;height:15px}
+.bv-note p {margin:0 0 9px}
+.bv-equation {display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .3em;margin:8px 0;font:1.12rem/1.6 var(--serif)}
+.bv-equation span {white-space:nowrap}
+.bv-proof p {margin:7px 0}
+@media(max-width:800px){.bv-grid{grid-template-columns:minmax(0,1fr);gap:16px}.bv-figure{max-width:480px;width:100%;justify-self:center}}
+@media print{.bv-grid{grid-template-columns:5fr 6fr;gap:16px}.bv-figure{max-width:none;break-inside:avoid;print-color-adjust:exact}.bv-targets svg{max-width:90px}.bv-equation{font-size:11pt}}
+.ensemble-demo {border-top:1px solid var(--line);padding-top:18px}
+.ensemble-demo h3 {font-size:1.25rem}
+.ensemble-control {display:flex;align-items:center;flex-wrap:wrap;gap:8px 18px;margin:14px 0;padding:8px 12px;background:var(--soft)}
+.ensemble-control label {font-weight:650}
+.ensemble-control output,.ensemble-values dd {font-variant-numeric:tabular-nums}
+.ensemble-control output {display:inline-block;min-width:2ch;text-align:right;color:var(--teal)}
+.ensemble-control input[type=range] {width:min(320px,100%);height:28px;margin:0}
+.ensemble-panels {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.ensemble-panels figure {min-width:0}
+.ensemble-panels h4 {margin:0;font-size:1.08rem}
+.ensemble-panels figcaption {color:var(--ink)}
+.ensemble-panels figure>p {margin:8px 0 0;font-size:.91rem}
+.ensemble-chart {display:block;width:100%;height:165px;margin:8px 0 0;overflow:visible}
+.ensemble-chart text {fill:var(--muted);font:11px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.ensemble-gridline {stroke:var(--line)}
+.ensemble-cursor {stroke:#708980;stroke-dasharray:3 3}
+.ensemble-line {fill:none;stroke-width:2.3;stroke-linejoin:round;stroke-linecap:round}
+.ensemble-line.bias2 {stroke:var(--teal)}
+.ensemble-line.variance {stroke:var(--orange);stroke-dasharray:6 4}
+.ensemble-line.mse {stroke:#424360;stroke-dasharray:1 4}
+.ensemble-point {stroke:var(--paper);stroke-width:1.2}
+.ensemble-point.bias2 {fill:var(--teal)}
+.ensemble-point.variance {fill:var(--orange)}
+.ensemble-point.mse {fill:#424360}
+.ensemble-values {display:flex;flex-wrap:wrap;gap:6px 18px;margin:0}
+.ensemble-values dt {color:var(--muted);font-size:.81rem}
+.ensemble-values dt::before {content:"";display:inline-block;width:14px;margin-right:5px;vertical-align:middle;border-top:3px solid var(--teal)}
+.ensemble-values .variance dt::before {border-top:3px dashed var(--orange)}
+.ensemble-values .mse dt::before {border-top:3px dotted #424360}
+.ensemble-values dd {margin:0;font-weight:650}
+.ensemble-demo .ensemble-result {margin-top:14px}
+.ensemble-sr {position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:720px){.ensemble-panels{grid-template-columns:minmax(0,1fr);gap:20px}.ensemble-control input[type=range]{flex:1 1 150px}}
+@media print{.ensemble-panels{grid-template-columns:repeat(2,minmax(0,1fr))}.ensemble-demo{break-inside:avoid}.ensemble-chart{height:130px}.ensemble-control,.ensemble-values{print-color-adjust:exact}}
+</style>
+</head>
+<body><main>
+<header>
+<div class="toolbar"><nav class="links" aria-label="Навигация по шпаргалке"><a href="#ensemble-title">Лес и бустинг</a><a href="#lab-title">Пример по шагам</a><a href="#growth-title">Как растут деревья</a><a href="#libraries">Сравнение библиотек</a></nav><button id="print" type="button">Печать / PDF</button></div>
+<h1>Градиентный бустинг</h1>
+</header>
+
+<section aria-labelledby="bias-variance">
+<h2 id="bias-variance">Из чего складывается ошибка прогноза</h2>
+<p>Возьмём одну квартиру с признаками <i>x</i> и попробуем предсказать её цену. Обучим один и тот же алгоритм на нескольких независимых выборках сделок одинакового размера. Каждая обученная модель даст для этой квартиры свой прогноз. Представим каждый прогноз попаданием в мишень. Её центр — средняя цена квартир с такими признаками.</p>
+<div class="bv-grid">
+<figure class="bv-figure">
+<svg class="bv-defs" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <g id="bv-center" stroke="#263b38" stroke-width="1.8"><path d="M-4 0H4M0 -4V4"/></g>
+    <circle id="bv-hit" r="2.7" fill="#00695d" stroke="#fffefa" stroke-width=".65"/>
+    <path id="bv-mean" d="M0 -5 5 0 0 5 -5 0Z" fill="none" stroke="#a03f15" stroke-width="1.8"/>
+    <g id="bv-target">
+      <circle r="53" fill="#fffefa" stroke="#91a89c"/>
+      <circle r="40" fill="#e6eee5" stroke="#bacbbd"/>
+      <circle r="27" fill="#fffefa" stroke="#bacbbd"/>
+      <circle r="14" fill="#e6eee5" stroke="#bacbbd"/>
+      <use href="#bv-center"/>
+    </g>
+    <g id="bv-tight">
+      <use href="#bv-hit" x="-8" y="2"/><use href="#bv-hit" x="-5" y="-6"/><use href="#bv-hit" x="-2" y="7"/>
+      <use href="#bv-hit" x="3" y="-8"/><use href="#bv-hit" x="8" y="0"/><use href="#bv-hit" x="4" y="5"/>
+      <use href="#bv-mean"/>
+    </g>
+    <g id="bv-wide">
+      <use href="#bv-hit" x="-28" y="7"/><use href="#bv-hit" x="-17.5" y="-21"/><use href="#bv-hit" x="-7" y="24.5"/>
+      <use href="#bv-hit" x="10.5" y="-28"/><use href="#bv-hit" x="28" y="0"/><use href="#bv-hit" x="14" y="17.5"/>
+      <use href="#bv-mean"/>
+    </g>
+  </defs>
+</svg>
+<table class="bv-targets" aria-label="Четыре сочетания смещения и дисперсии">
+  <thead><tr><td></td><th scope="col">Малая дисперсия</th><th scope="col">Большая дисперсия</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Малое смещение</th>
+      <td><svg viewBox="-56 -56 112 112" role="img" aria-label="Попадания тесно сгруппированы вокруг центра."><use href="#bv-target"/><use href="#bv-tight"/></svg></td>
+      <td><svg viewBox="-56 -56 112 112" role="img" aria-label="Попадания разбросаны, их среднее в центре."><use href="#bv-target"/><use href="#bv-wide"/></svg></td>
+    </tr>
+    <tr><th scope="row">Большое смещение</th>
+      <td><svg viewBox="-56 -56 112 112" role="img" aria-label="Попадания тесно сгруппированы справа и выше центра."><use href="#bv-target"/><use href="#bv-tight" x="18" y="-12"/></svg></td>
+      <td><svg viewBox="-56 -56 112 112" role="img" aria-label="Попадания разбросаны, их среднее справа и выше центра."><use href="#bv-target"/><use href="#bv-wide" x="18" y="-12"/></svg></td>
+    </tr>
+  </tbody>
+</table>
+<figcaption>
+  <span><svg viewBox="-6 -6 12 12" aria-hidden="true"><use href="#bv-center"/></svg>Центр цели</span>
+  <span><svg viewBox="-6 -6 12 12" aria-hidden="true"><use href="#bv-hit"/></svg>Один прогноз</span>
+  <span><svg viewBox="-7 -7 14 14" aria-hidden="true"><use href="#bv-mean"/></svg>Средний прогноз</span>
+</figcaption>
+</figure>
+<div class="bv-note">
+<p><strong>Смещение (bias).</strong> Насколько средний прогноз отклоняется от цели? Посмотрите на левый столбец. Внизу модели так же согласны между собой, как вверху, но их среднее систематически промахивается.</p>
+<p><strong>Дисперсия (variance).</strong> Насколько меняется прогноз при смене обучающей выборки? Сравните верхние мишени. Среднее у обеих в центре, но справа отдельный прогноз может оказаться далеко от него.</p>
+<p><strong>Неустранимый шум.</strong> Даже зная среднюю цену, нельзя точно назвать цену конкретной сделки. При заданных признаках реальные цены тоже имеют разброс. На мишени точками показаны только прогнозы моделей.</p>
+<h3>Разложение квадратичной ошибки</h3>
+<p>Зафиксируем <i>x</i>. Обозначим через <i>f</i> средний ответ при этих признаках, через <i>ŷ</i> — прогноз модели, через <i>μ</i> — его среднее по обучающим выборкам и случайным решениям алгоритма. Для нового независимого ответа <i>Y</i> получаем</p>
+<div class="highlight bv-equation" aria-label="Ожидаемая квадратичная ошибка равна квадрату смещения плюс дисперсия прогноза плюс дисперсия ответа при заданных признаках">
+  <span>E[(Y − ŷ)²]</span> = <span>(μ − f)²</span> + <span>E[(ŷ − μ)²]</span> + <span>Var(Y | X = x).</span>
+</div>
+<p><b>MSE = смещение² + дисперсия прогноза + шум.</b></p>
+<details class="bv-proof"><summary>Откуда берутся три слагаемых?</summary>
+<p>Разложим ошибку на три части при фиксированном <i>x</i>.</p>
+<div class="bv-equation"><span>Y − ŷ</span> = <span>(Y − f)</span> + <span>(f − μ)</span> + <span>(μ − ŷ).</span></div>
+<p>Возведём сумму в квадрат и усредним по обучающим выборкам и новым ответам. У первого и третьего отклонений среднее равно нулю, а сами они независимы. Поэтому среднее каждого перекрёстного произведения равно нулю. Остаются три квадрата. <a href="https://scikit-learn.org/stable/auto_examples/ensemble/plot_bias_variance.html">Пример разложения в scikit-learn</a></p>
+</details>
+</div>
+</div>
+<div class="ensemble-demo" aria-labelledby="ensemble-title">
+<h3 id="ensemble-title">Что меняется, если добавить деревья в лес и в бустинг?</h3>
+<p>Передвиньте ползунок от одного дерева к большому ансамблю. Оба метода учатся на одних и тех же выборках. На графиках можно проследить, как меняются части квадратичной ошибки на новых данных.</p>
+<div class="ensemble-control">
+  <span><label for="ensemble-count">Число деревьев</label> <output for="ensemble-count" id="ensemble-count-value">8</output></span>
+  <input id="ensemble-count" type="range" min="1" max="64" value="8" step="1">
+</div>
+<div class="ensemble-panels">
+  <figure data-ensemble="forest"><figcaption><h4>Случайный лес</h4></figcaption>
+  <svg class="ensemble-chart" role="img" aria-label="Компоненты ошибки случайного леса в зависимости от числа деревьев"></svg>
+  <dl class="ensemble-values" aria-label="Случайный лес при выбранном числе деревьев">
+    <div class="bias2"><dt>Смещение²</dt><dd>—</dd></div>
+    <div class="variance"><dt>Дисперсия</dt><dd>—</dd></div>
+    <div class="mse"><dt>MSE</dt><dd>—</dd></div>
+  </dl>
+  <p>Лес усредняет прогнозы деревьев, обученных на разных бутстрэп-выборках. Случайные отклонения отдельных деревьев частично компенсируются, и <strong>дисперсия уменьшается</strong>. Поскольку деревья строятся по одному правилу, усреднение сохраняет их ожидаемый прогноз и его смещение. Общая обучающая выборка оставляет разброс даже у большого леса.</p>
+  </figure>
+  <figure data-ensemble="boost"><figcaption><h4>Градиентный бустинг</h4></figcaption>
+  <svg class="ensemble-chart" role="img" aria-label="Компоненты ошибки градиентного бустинга в зависимости от числа деревьев"></svg>
+  <dl class="ensemble-values" aria-label="Градиентный бустинг при выбранном числе деревьев">
+    <div class="bias2"><dt>Смещение²</dt><dd>—</dd></div>
+    <div class="variance"><dt>Дисперсия</dt><dd>—</dd></div>
+    <div class="mse"><dt>MSE</dt><dd>—</dd></div>
+  </dl>
+  <p>При квадратичной потере каждое следующее дерево учится на остатках ансамбля. Если текущий ансамбль занижает цену дорогих квартир, поправка может приблизить средний прогноз к цели. Так часто <strong>уменьшается смещение</strong>. На поздних шагах деревья могут подстроиться под шум выборки. Тогда дисперсия и ошибка на новых данных растут.</p>
+  </figure>
+</div>
+<span class="ensemble-sr" id="ensemble-announcement" role="status"></span>
+<p class="ensemble-result" id="ensemble-result"></p>
+<details><summary>Как получены кривые?</summary>
+<p>Истинная зависимость <span class="math">f(x) = sin(2πx)</span>. Для каждой из 128 обучающих выборок берём 40 случайных значений <i>x</i> от 0 до 1 и добавляем к ответам независимый равномерный шум от −0,7 до 0,7. У обоих методов глубина дерева не больше 3. Каждое дерево леса получает 40 наблюдений, выбранных с возвращением. Бустинг начинает со среднего ответа и добавляет по 0,15 от прогноза очередного дерева.</p>
+<p>Берём 81 равномерно расположенную точку от 0 до 1. В каждой точке сравниваем средний прогноз со значением функции и считаем разброс прогнозов между обучениями. Усредняем квадрат смещения и дисперсию по сетке и повторяем расчёт для каждого числа деревьев. Сумма этих величин и известной дисперсии шума даёт оценку MSE на новых данных. Из-за конечного числа обучений линии могут слегка колебаться.</p>
+<p class="source"><a href="random-forest-cheatsheet.html">Почему у дисперсии леса есть предел</a> · <a href="https://scikit-learn.org/stable/auto_examples/ensemble/plot_gradient_boosting_early_stopping.html">Ранняя остановка бустинга на примере scikit-learn</a></p>
+</details>
+</div>
+</section>
+
+<section aria-labelledby="building"><h2 id="building">Как из простых моделей получается ансамбль</h2>
+<p class="intro"><strong>Бустинг</strong> — способ последовательно объединять модели в ансамбль. На каждом шаге задача для следующей модели зависит от того, какие ошибки допускает весь уже построенный ансамбль. В <strong>градиентном бустинге</strong> направление поправки задаёт функция потерь.</p>
+<p class="source">По статье Александра Дьяконова «Градиентный бустинг» от 9 июня 2017 года. <a href="https://alexanderdyakonov.wordpress.com/2017/06/09/градиентный-бустинг/">Статья</a> · <a href="https://alexanderdyakonov.wordpress.com/wp-content/uploads/2017/06/book_boosting_pdf.pdf">PDF с выводом</a></p>
+<p>Пусть нужно предсказать число по признакам объекта <i>x</i>. Начнём с одного числа <i>F₀</i> для всех объектов. При квадратичной потере лучшая такая константа — среднее обучающих ответов. Она задаёт общий уровень. Признаки понадобятся, чтобы понять, для каких объектов этот прогноз систематически завышен или занижен.</p>
+<p>Вычтем прогноз из известного ответа каждого обучающего объекта. Получим остатки <span class="math">rᵢ = yᵢ − F₀</span>. Первую базовую модель <i>h₁</i> обучаем по признакам предсказывать эти остатки. Положительный ответ модели поднимает прогноз, отрицательный — опускает. Темп обучения <i>η</i> определяет, какую долю поправки внести.</p>
+<div class="eq highlight">F₁(x) = F₀ + ηh₁(x)<br>F₂(x) = F₁(x) + ηh₂(x)<br>F<sub>M</sub>(x) = F₀ + η ∑<sub>m=1</sub><sup>M</sup> h<sub>m</sub>(x)</div>
+<p><strong>Почему модели учатся по очереди?</strong> Целевые значения для второй модели — уже <span class="math">yᵢ − F₁(xᵢ)</span>. Узнать их можно только после обучения первой модели и обновления прогноза. Так повторяем до выбранного числа шагов. При применении ансамбля истинный ответ неизвестен и не нужен: каждое обученное дерево выдаёт поправку по признакам нового объекта, а формула выше собирает прогноз.</p>
+</section>
+
+<section class="grid theory" aria-label="Числовой пример и выбор базовой модели">
+<article><h2>Первые два дерева вручную</h2>
+<p>Возьмём данные из примера ниже. Для <i>x</i> от 1 до 6 ответы равны <strong>1, 2, 3, 5, 6, 7</strong>. Используем квадратичную потерю, деревья с одним порогом и η = 0,5.</p>
+<ol class="knobs">
+<li><strong>Начальный прогноз равен 4.</strong> Остатки равны −3, −2, −1, +1, +2, +3. У первых трёх объектов прогноз завышен, у остальных занижен.</li>
+<li><strong>Первое дерево выбирает порог 3,5.</strong> Слева средний остаток равен −2, справа +2. С учётом η получаем прогнозы 3 слева и 5 справа.</li>
+<li><strong>Второе дерево видит новые остатки</strong> −2, −1, 0, 0, +1, +2. Теперь оно выбирает порог 2,5. Поправка до умножения на η равна −1,5 слева и +0,75 справа.</li>
+</ol>
+<p>Для нового <strong>x = 2,2</strong> оба дерева выбирают левую ветвь. Итог после двух шагов равен <span class="math">4 + 0,5·(−2) + 0,5·(−1,5) = <strong>2,25</strong></span>. <a href="#lab-title">Посмотреть шаги на графике</a>.</p>
+</article>
+<article><h2>Почему для поправок берут деревья</h2>
+<p><strong>Дерево находит, где нужна одна и та же поправка.</strong> В первом шаге примера достаточно одного вопроса «x ≤ 3,5?», чтобы отделить завышенные прогнозы от заниженных. Каждый лист задаёт группу объектов, для которой легко подобрать одно число по выбранной потере.</p>
+<p><strong>Разные деревья уточняют разные области.</strong> После двух шагов ансамбль уже различает три интервала с границами 2,5 и 3,5. Так сумма простых ступенчатых функций описывает более сложную зависимость. Глубина каждого дерева при этом остаётся небольшой.</p>
+<p><strong>Несколько условий на пути учитывают взаимодействие признаков.</strong> Например, при прогнозе цены квартиры дерево может сначала выделить район и только внутри него разделить квартиры по площади. Тогда поправка за площадь зависит от района. Глубина ограничивает длину таких цепочек, а число деревьев — количество последовательных уточнений.</p>
+<p>Бустинг допускает и другие базовые модели. Выбор дерева особенно удобен для табличных данных с пороговыми зависимостями. Остаётся обобщить понятие остатка на разные потери — для этого понадобится производная по прогнозу.</p>
+</article>
+</section>
+
+<section class="grid theory" aria-label="Вывод алгоритма">
+<div><h2>Почему возникает антиградиент</h2>
+<p>Пусть <i>Fᵢ = F(xᵢ)</i> — текущий прогноз, <i>yᵢ</i> — ответ. Обучаем ансамбль, уменьшая сумму потерь <i>S = ∑ᵢ L(yᵢ, Fᵢ)</i>. Попробуем прибавить небольшие поправки <i>δᵢ</i>. По формуле Тейлора</p>
+<div class="eq">S(F + δ) ≈ S(F) + ∑ᵢ gᵢ δᵢ, &nbsp; gᵢ = ∂L(yᵢ, Fᵢ)/∂Fᵢ.</div>
+<p>Если взять <i>δᵢ = −εgᵢ</i> при малом положительном ε, изменение в первом приближении равно <i>−ε∑ᵢ gᵢ²</i>. Значит, направление уменьшения потерь известно для каждого обучающего объекта.</p>
+<p class="highlight">Числа <strong>rᵢ = −gᵢ</strong> называют <strong>псевдоостатками</strong>. Дерево учится по признакам x приближать эти числа, чтобы вычислять поправку и для новых объектов.</p>
+</div>
+<div><h2>Что делает одна итерация</h2>
+<ol class="knobs">
+<li><strong>Старт.</strong> Один раз выбираем константу <span class="math">F₀ = argmin<sub>c</sub> ∑ᵢ L(yᵢ,c)</span>. Для квадратичной ошибки это среднее y.</li>
+<li><strong>Направление.</strong> Для текущего ансамбля Fₘ₋₁ пересчитываем rᵢ. В классическом варианте регрессионное дерево подбирает разбиения методом наименьших квадратов по парам (xᵢ, rᵢ).</li>
+<li><strong>Величина поправки.</strong> Для каждого полученного листа R можно уточнить его ответ по исходной потере: <span class="math">b<sub>R</sub> = argmin<sub>b</sub> ∑<sub>i∈R</sub> L(yᵢ, Fₘ₋₁(xᵢ) + b)</span>. При необходимости используют приближённый оптимизатор.</li>
+<li><strong>Обновление.</strong> Если объект попал в лист R, то <span class="math">Fₘ(x) = Fₘ₋₁(x) + η b<sub>R</sub></span>. Темп обучения <i>η</i> задаёт долю поправки. Предыдущие деревья зафиксированы.</li>
+</ol>
+</div>
+</section>
+
+<section aria-labelledby="losses"><h2 id="losses">Что предсказывает следующее дерево</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Потеря на объекте</th><th scope="col">Начальный F₀</th><th scope="col">Цель дерева rᵢ</th><th scope="col">Поправка b в листе</th></tr></thead><tbody>
+<tr><th scope="row">½(y − F)²</th><td>Среднее y</td><td>y − F</td><td>Среднее остатков y − F. Дифференцирование суммы квадратов по b даёт именно это среднее.</td></tr>
+<tr><th scope="row">|y − F| (MAE)</th><td>Медиана y</td><td>sign(y − F)</td><td>Медиана остатков y − F. Знак задаёт направление, а медиана остатка даёт размер сдвига в единицах y. При равенстве берём субградиент 0.</td></tr>
+<tr><th scope="row">Бинарный log loss</th><td>ln[π/(1 − π)], где π — доля единиц, 0 &lt; π &lt; 1</td><td>y − p, где p = σ(F)</td><td>Один шаг Ньютона даёт b ≈ ∑(y − p) / ∑p(1 − p). Обе суммы берутся внутри листа. Обновляется логит F, вероятность пересчитывается сигмоидой.</td></tr>
+</tbody></table></div>
+<details><summary>Откуда в классификации берётся y − p?</summary><p>Для меток 0 и 1 запишем потерю через логит: L(y,F) = ln(1 + e<sup>F</sup>) − yF. Первая производная равна σ(F) − y, вторая — p(1 − p). Например, при y = 1 и p = 0,2 псевдоостаток равен +0,8. Поправка в положительную сторону увеличивает логит и вероятность класса 1. Для принятой в статье записи y ∈ {−1, +1} та же логистическая потеря равна ln(1 + e<sup>−yF</sup>), а антиградиент — y/(1 + e<sup>yF</sup>).</p></details>
+</section>
+
+<section class="lab" aria-labelledby="lab-title"><header><h2 id="lab-title">Как меняется прогноз после каждого дерева</h2>
+<p>Шесть объектов, один признак x и одно разбиение в каждом дереве. Меняйте номер шага и темп обучения. При изменении η ансамбль обучается заново.</p>
+<div class="controls">
+<label>Потеря <select id="loss"><option value="square">½ квадрата ошибки</option><option value="mae">MAE</option><option value="log">Бинарный log loss</option></select></label>
+<label>Темп η <select id="eta"><option value=".1">0,1</option><option value=".25">0,25</option><option value=".5" selected>0,5</option><option value="1">1</option></select></label>
+<div class="stepper"><button type="button" id="prev" aria-label="Предыдущий шаг">−</button><label for="step">Шаг <output id="step-label" for="step">1 / 8</output></label><input id="step" type="range" min="0" max="8" step="1" value="1"><button type="button" id="next" aria-label="Следующий шаг">+</button></div>
+</div></header>
+<div class="lab-body">
+<noscript><p>Для переключения итераций включите JavaScript. В начальном примере F₀ = 4. Первый порог 3,5 даёт поправки −2 и +2. При η = 0,5 новые прогнозы равны 3 и 5.</p></noscript>
+<div class="lab-grid"><figure><canvas id="chart" role="img" aria-label="Прогнозы по шести объектам. Числа приведены в таблице шага."></canvas><figcaption class="legend"><span><i class="dot"></i>Ответ y</span><span><i class="dash"></i>До шага</span><span><i class="stroke"></i>После шага</span></figcaption></figure>
+<div class="readout" aria-live="polite"><h3 id="tree-title">Первое дерево</h3><p id="leaf-info"></p><div class="metric" id="score"></div><p id="single"></p></div></div>
+<details open><summary>Расчёт по объектам</summary><div class="scroll"><table class="examples"><caption id="caption"></caption><thead id="columns"></thead><tbody id="numbers"></tbody></table></div></details>
+<p class="hint">Для каждого из пяти порогов считаем сумму квадратов отклонений псевдоостатков от средних в двух листьях. Выбираем минимум, при равенстве — меньший порог. Затем рассчитываем поправки по выбранной потере. Показаны обучающие данные. Числа округлены для чтения.</p>
+</div></section>
+
+<section class="grid theory">
+<div><h2>Как ограничить сложность</h2>
+<p><strong>Темп η и число деревьев M.</strong> При меньшем η каждое дерево слабее меняет прогноз. Для сопоставимой коррекции обычно требуется больше шагов. Число итераций выбирают по валидационной потере: сохраняют лучшую итерацию и останавливают обучение, если улучшений долго нет.</p>
+<p><strong>Глубина и размер листа.</strong> Глубина определяет, сколько условий может попасть на один путь. Несколько условий позволяют выучить взаимодействие признаков. Минимальный размер листа ограничивает поправки, основанные на малом числе объектов.</p>
+<p><strong>Стохастический бустинг.</strong> Для очередного дерева можно случайно брать часть наблюдений. Это уменьшает объём работы на шаге и меняет набор объектов, по которым оценивают поправки.</p></div>
+<div><h2>Какую роль играет вторая производная</h2><p>Второй порядок Тейлора учитывает кривизну потери. Пусть для объектов одного листа G = ∑gᵢ, H = ∑hᵢ, где hᵢ = ∂²L/∂Fᵢ². Добавим штраф λb²/2 за большую поправку. Зависящая от b часть приближённой цели равна</p>
+<div class="eq">Q(b) = G b + ½(H + λ)b².</div>
+<p>При H + λ &gt; 0 минимум квадратичной функции находится из Q′(b) = 0. Получаем <strong>b* = −G/(H + λ)</strong>. Так рассчитывается вес листа в базовом выводе XGBoost с L2-регуляризацией. Дополнительный штраф γ за новый лист уменьшает выигрыш разбиения. <a href="https://xgboost.readthedocs.io/en/stable/tutorials/model.html">Вывод XGBoost</a>.</p></div>
+</section>
+
+<section class="compare" aria-labelledby="libraries"><h2 id="libraries">Чем различаются XGBoost, LightGBM и CatBoost</h2>
+<p>Все три библиотеки умеют последовательно добавлять деревья к ансамблю. Различия видны уже при построении одного дерева: какой узел получит следующее разбиение, какие признаки оно сможет использовать и чем ограничивается его сложность.</p>
+<div class="growth-demo" aria-labelledby="growth-title">
+<h3 id="growth-title">Как три стратегии выращивают одно дерево</h3>
+<p>Во всех трёх схемах дерево приближает одни и те же восемь остатков. У каждого объекта есть три двоичных признака A, B и C. Чтобы сравнить именно порядок роста, во всех схемах выигрыш Δ считаем как уменьшение суммы квадратов ошибок. В каждом листе прогнозируем средний остаток.</p>
+<div class="growth-picker" role="group" aria-label="Этап роста трёх деревьев">
+  <span>Этап роста</span>
+  <button type="button" data-growth="0" aria-pressed="false">0 · Корень</button>
+  <button type="button" data-growth="1" aria-pressed="false">1</button>
+  <button type="button" data-growth="2" aria-pressed="false">2</button>
+  <button type="button" data-growth="3" aria-pressed="true">3</button>
+</div>
+<p class="growth-keys">В кружке указан признак. При значении 0 идём влево, при 1 — вправо. Число в прямоугольнике — поправка листа. <b>Двойной контур</b> отмечает узлы, разделённые на выбранном этапе.</p>
+<div class="growth-panels" id="growth-panels" aria-live="polite"></div>
+<noscript><p>XGBoost (depthwise) выбирает условие отдельно в каждом узле ближайшего к корню уровня. LightGBM раскрывает один лист с наибольшим выигрышем. CatBoost (SymmetricTree) выбирает общее условие для всего уровня. Для просмотра шагов включите JavaScript.</p></noscript>
+<p class="hint">В XGBoost и CatBoost за один показанный этап обрабатывается уровень, в LightGBM раскрывается один лист. Поэтому на одном этапе у деревьев может быть разное число листьев. Режимы XGBoost и CatBoost указаны в заголовках схем.</p>
+<details><summary>Данные и расчёт выигрыша</summary>
+<div class="scroll"><table class="growth-data"><caption>Один столбец соответствует одному обучающему объекту</caption><tbody id="growth-data"></tbody></table></div>
+<p>После первого разбиения по A слева оказываются остатки −11, −5, −2, −2. Их среднее равно −5, а сумма квадратов ошибок равна 54. Разбиение по B даёт прогнозы −8 и −2 с общей ошибкой 18. Значит, выигрыш равен 54 − 18 = 36. Для общего вопроса на уровне складываем выигрыши всех листьев.</p></details>
+</div>
+<div class="scroll"><table class="libraries"><caption>Сравнение бустинга над деревьями</caption><thead><tr><th scope="col">Механизм</th><th scope="col">XGBoost</th><th scope="col">LightGBM</th><th scope="col">CatBoost</th></tr></thead><tbody>
+<tr><th scope="row">Рост дерева</th><td>По умолчанию <code>depthwise</code> сначала делит узлы ближе к корню. На одном уровне условия могут различаться. У стратегии <code>lossguide</code> приоритет получает узел с наибольшим выигрышем.</td><td>Рост по листьям (<i>leaf-wise</i>). На каждом шаге делится лист с наибольшим выигрышем. При небольшом бюджете листьев отдельная ветвь может уйти глубоко.</td><td>По умолчанию <code>SymmetricTree</code> применяет одно и то же условие во всех узлах одного уровня. Есть также политики <code>Depthwise</code> и <code>Lossguide</code>.</td></tr>
+<tr><th scope="row">Категориальные признаки</th><td>Поддерживает разбиения по множествам категорий и сравнение с одной категорией. Для DataFrame в Python указывают категориальный тип и <code>enable_categorical=True</code> с поддерживаемым методом, например <code>hist</code>.</td><td>Категориальный признак отмечают через <code>categorical_feature</code>. Категории можно сгруппировать по градиентной статистике и проверить разбиения этого упорядоченного списка.</td><td>Для признаков <code>cat_features</code> доступны one-hot и статистики категорий. При построении целевой статистики для обучающего объекта берут ответы предыдущих объектов той же категории в перестановке со сглаживанием.</td></tr>
+<tr><th scope="row">Механизм и настройки</th><td>В регуляризованной цели <code>reg_lambda</code> сжимает веса листьев, <code>gamma</code> задаёт требуемый выигрыш разбиения. Метод <code>hist</code> ускоряет поиск порогов, группируя значения признака в интервалы.</td><td>Использует гистограммы для поиска порогов и может получать гистограмму одного потомка вычитанием. Сложность ограничивают <code>num_leaves</code> и <code>min_data_in_leaf</code>, при необходимости — <code>max_depth</code>.</td><td><code>depth</code> управляет глубиной, <code>l2_leaf_reg</code> — регуляризацией листьев. В режиме <code>Ordered</code> градиент объекта оценивают по прогнозу модели, обученной на предшествующей части перестановки. Это отдельный выбор от кодирования категорий. Есть и режим <code>Plain</code>.</td></tr>
+<tr><th scope="row">Документация</th><td><a href="https://xgboost.readthedocs.io/en/stable/parameter.html">Параметры</a> · <a href="https://xgboost.readthedocs.io/en/stable/tutorials/categorical.html">Категории</a></td><td><a href="https://lightgbm.readthedocs.io/en/stable/Features.html">Устройство деревьев</a> · <a href="https://lightgbm.readthedocs.io/en/stable/Advanced-Topics.html">Категории</a></td><td><a href="https://catboost.ai/docs/en/references/training-parameters/common">Параметры</a> · <a href="https://catboost.ai/docs/en/concepts/algorithm-main-stages_cat-to-numberic">Категории</a> · <a href="https://papers.nips.cc/paper/7898-catboost-unbiased-boosting-with-categorical-features">Ordered boosting</a></td></tr>
+</tbody></table></div>
+<p class="hint">Например, если на очередном уровне дереву выгодно задать разные вопросы слева и справа, XGBoost с depthwise может выбрать два разных условия. LightGBM сначала раскроет более выгодный лист. CatBoost с SymmetricTree выберет одно условие по общему выигрышу на уровне. Эти различия сами по себе не задают порядок моделей по качеству.</p>
+</section>
+<footer class="links"><a href="decision-trees-cheatsheet.html">Как строят дерево</a><a href="log-loss-calibration-slide.html">Log loss и калибровка</a><a href="roc-auc-cheatsheet.html">ROC и AUC</a></footer>
+</main>
+<script>
+'use strict';
+const el = id => document.getElementById(id);
+const tasks = {square:[1,2,3,5,6,7], mae:[1,2,3,5,6,7], log:[0,0,1,0,1,1]};
+const mean = xs => xs.reduce((sum,x) => sum+x,0)/xs.length;
+const sigmoid = z => 1/(1+Math.exp(-z));
+const fmt = v => (Math.abs(v)<.0005?0:v).toLocaleString('ru-RU',{maximumFractionDigits:3});
+function median(xs){
+  const sorted=[...xs].sort((a,b)=>a-b);
+  return (sorted[Math.floor((xs.length-1)/2)]+sorted[Math.floor(xs.length/2)])/2;
+}
+function risk(mode,ys,fs){
+  return mean(ys.map((y,i)=>{
+    const f=fs[i];
+    if(mode==='log') return Math.max(f,0)-y*f+Math.log1p(Math.exp(-Math.abs(f)));
+    if(mode==='mae') return Math.abs(y-f);
+    return (y-f)**2/2;
+  }));
+}
+function bestCut(residuals){
+  let best=Infinity, cut=1;
+  for(let k=1;k<residuals.length;k++){
+    const left=mean(residuals.slice(0,k)), right=mean(residuals.slice(k));
+    const error=residuals.reduce((sum,r,i)=>sum+(r-(i<k?left:right))**2,0);
+    if(error < best-1e-12){best=error;cut=k;}
+  }
+  return cut;
+}
+function fitLeaf(mode,ys,fs){
+  if(mode==='log'){
+    const ps=fs.map(sigmoid);
+    return mean(ys.map((y,i)=>y-ps[i]))/mean(ps.map(p=>p*(1-p)));
+  }
+  const errors=ys.map((y,i)=>y-fs[i]);
+  return mode==='mae'?median(errors):mean(errors);
+}
+function fit(mode,eta,m){
+  const ys=tasks[mode], prior=mean(ys);
+  let initial=prior;
+  if(mode==='log') initial=Math.log(prior/(1-prior));
+  if(mode==='mae') initial=median(ys);
+  let fs=ys.map(()=>initial);
+  let state={before:fs,after:fs,cut:0,leaves:[],r:[],delta:[]};
+  for(let j=1;j<=m;j++){
+    const r=ys.map((y,i)=>{
+      if(mode==='mae')return Math.sign(y-fs[i]);
+      return y-(mode==='log'?sigmoid(fs[i]):fs[i]);
+    });
+    const cut=bestCut(r);
+    const leaves=[fitLeaf(mode,ys.slice(0,cut),fs.slice(0,cut)),fitLeaf(mode,ys.slice(cut),fs.slice(cut))];
+    const delta=ys.map((_,i)=>eta*leaves[Number(i>=cut)]);
+    const after=fs.map((f,i)=>f+delta[i]);
+    state={before:fs,after,cut,leaves,r,delta};
+    fs=after;
+  }
+  return state;
+}
+function drawChart(ys,before,after,isLog){
+  const canvas=el('chart');
+  const width=canvas.clientWidth, height=canvas.clientHeight;
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(dpr,dpr);
+  const xmin=34,xmax=width-16,top=24,bottom=height-32;
+  const x=v=>xmin+(v-.5)/ys.length*(xmax-xmin);
+  const max=isLog?1:8;
+  const y=v=>bottom-v/max*(bottom-top);
+  ctx.font='12px system-ui';ctx.lineWidth=1;ctx.textAlign='center';
+  const ticks=isLog?[0,.25,.5,.75,1]:[0,2,4,6,8];
+  for(const v of ticks){
+    ctx.fillStyle='#496360';ctx.fillText(fmt(v),16,y(v)+4);
+    ctx.strokeStyle='#dbe4dc';ctx.beginPath();ctx.moveTo(xmin,y(v));ctx.lineTo(xmax,y(v));ctx.stroke();
+  }
+  ys.forEach((_,i)=>ctx.fillText(i+1,x(i+1),bottom+17));
+  ctx.textAlign='left';ctx.fillText(isLog?'Метка y / вероятность p':'Ответ y / прогноз F',xmin,13);
+  ctx.textAlign='right';ctx.fillText('x',xmax,bottom+18);
+  function stairs(values,color,dash,lineWidth){
+    ctx.beginPath();ctx.strokeStyle=color;ctx.setLineDash(dash);ctx.lineWidth=lineWidth;
+    ctx.moveTo(x(.5),y(values[0]));
+    values.forEach((v,i)=>{ctx.lineTo(x(i+.5),y(v));ctx.lineTo(x(i+1.5),y(v));});ctx.stroke();
+  }
+  stairs(before,'#788882',[4,4],2);stairs(after,'#00695d',[],3);
+  ys.forEach((v,i)=>{ctx.beginPath();ctx.arc(x(i+1),y(v),4.6,0,2*Math.PI);ctx.fillStyle='#fffefa';ctx.fill();ctx.strokeStyle='#9a451d';ctx.lineWidth=2;ctx.stroke();});
+}
+function render(){
+  const mode=el('loss').value, eta=Number(el('eta').value), m=Number(el('step').value);
+  const ys=tasks[mode], isLog=mode==='log';
+  const s=fit(mode,eta,m);
+  const displayed=fs=>isLog?fs.map(sigmoid):fs;
+  const prior=displayed(s.before), current=displayed(s.after);
+  el('step-label').textContent=m+' / 8';el('prev').disabled=m===0;el('next').disabled=m===8;
+  el('tree-title').textContent=m?'Дерево '+m+' · порог x ≤ '+fmt(s.cut+.5):'Стартовый прогноз F₀';
+  el('leaf-info').textContent=m?'Ответ дерева слева '+fmt(s.leaves[0])+', справа '+fmt(s.leaves[1])+'. Каждый ответ умножаем на η = '+fmt(eta)+'.':'Каждому объекту присвоена одна константа F₀ = '+fmt(s.after[0])+'.';
+  const lossName={square:'½ MSE',mae:'MAE',log:'Log loss'}[mode];
+  el('score').textContent=lossName+' '+(m?fmt(risk(mode,ys,s.before))+' → ':'')+fmt(risk(mode,ys,s.after));
+  const i=1;
+  el('single').textContent=m?'Для x = 2 получаем F ≈ '+fmt(s.before[i])+' + ('+fmt(s.delta[i])+') ≈ '+fmt(s.after[i])+'.'+(isLog?' Вероятность класса 1 теперь '+fmt(current[i])+'.':''):'На шаге 0 ансамбль содержит только начальную константу. Кнопка «+» добавит первое дерево.';
+  el('caption').textContent=m?'Дерево '+m+'. Поправка ηb уже учитывает темп обучения.':'Инициализация ансамбля перед построением первого дерева.';
+  const fields=m?['x','y','F до','r','ηb','F после']:['x','y','F₀'];
+  if(isLog)fields.push('p');
+  el('columns').innerHTML='<tr>'+fields.map(f=>'<th scope="col">'+f+'</th>').join('')+'</tr>';
+  el('numbers').innerHTML=ys.map((y,i)=>{
+    const row=m?[i+1,y,s.before[i],s.r[i],s.delta[i],s.after[i]]:[i+1,y,s.after[i]];
+    if(isLog)row.push(current[i]);
+    return '<tr>'+row.map((v,j)=>j?'<td>'+fmt(v)+'</td>':'<th scope="row">'+fmt(v)+'</th>').join('')+'</tr>';
+  }).join('');
+  drawChart(ys,prior,current,isLog);
+}
+function move(by){el('step').value=Number(el('step').value)+by;render();}
+el('step').addEventListener('input',render);
+for(const id of ['loss','eta'])el(id).addEventListener('change',render);
+el('prev').addEventListener('click',()=>move(-1));el('next').addEventListener('click',()=>move(1));
+el('print').addEventListener('click',()=>window.print());
+window.addEventListener('resize',render);window.addEventListener('beforeprint',render);window.addEventListener('afterprint',render);
+render();
+</script>
+<script>
+(() => {
+  'use strict';
+  const features = ['A', 'B', 'C'];
+  const residuals = [-11, -5, -2, -2, 4, 6, 4, 6];
+  const rows = residuals.map((r, i) => ({
+    A: Math.floor(i / 4), B: Math.floor(i / 2) % 2, C: i % 2, r
+  }));
+  const policies = [
+    {id:'depth', title:'XGBoost', mode:'depthwise', notes:[
+      'Все объекты пока попадают в один лист со средним остатком 0.',
+      'В корне наибольшее снижение ошибки даёт A. Получились листья с поправками −5 и +5.',
+      'Обрабатываем оба узла глубины 1. Слева лучший вопрос B (Δ = 36), справа C (Δ = 4).',
+      'На глубине 2 полезное разбиение осталось у листа с прогнозом −8. Вопрос C даёт выигрыш 18. Остальные листья уже однородны.'
+    ]},
+    {id:'leaf', title:'LightGBM', mode:'leaf-wise', notes:[
+      'Корень — единственный лист, для которого сейчас можно искать разбиение.',
+      'Делим корень по A. Теперь два листа будут конкурировать за следующее разбиение.',
+      'Слева вопрос B даёт выигрыш 36, справа вопрос C даёт 4. Делим только левый лист.',
+      'Новый лист с прогнозом −8 даёт выигрыш 18 при разбиении по C. Он опережает правый лист с выигрышем 4, поэтому левая ветвь становится глубже.'
+    ]},
+    {id:'symmetric', title:'CatBoost', mode:'SymmetricTree', notes:[
+      'На нулевой глубине выбираем условие для одного узла — корня.',
+      'Первое общее условие — A. На следующем уровне одно условие должно подойти сразу обоим узлам.',
+      'У B суммарный выигрыш 36 + 0 = 36, у C он равен 9 + 4 = 13. Выбираем B для обоих узлов. Справа получаются два листа с одинаковым прогнозом 5.',
+      'Вопрос C применяется во всех четырёх узлах уровня. Их выигрыши 18, 0, 2 и 2 в сумме дают 22.'
+    ]}
+  ];
+  function makeLeaf(group) {
+    const value = group.reduce((sum, row) => sum + row.r, 0) / group.length;
+    const error = group.reduce((sum, row) => sum + (row.r - value) ** 2, 0);
+    return {group, value, error, children:null};
+  }
+  function split(node, feature) {
+    const groups = [[], []];
+    for (const row of node.group) groups[row[feature]].push(row);
+    if (groups.some(group => group.length === 0)) return null;
+    const children = groups.map(makeLeaf);
+    return {node, feature, children, gain:node.error - children[0].error - children[1].error};
+  }
+  function best(choices) {
+    return choices.reduce((winner, item) => !winner || item.gain > winner.gain ? item : winner, null);
+  }
+  function leaves(node) {
+    return node.children ? node.children.flatMap(leaves) : [node];
+  }
+  function build(policy, stage) {
+    const root = makeLeaf(rows);
+    for (let level = 1; level <= stage; level++) {
+      const active = leaves(root);
+      let selected;
+      if (policy === 'symmetric') {
+        const candidates = [];
+        for (const feature of features) {
+          const batch = active.map(node => split(node, feature));
+          if (batch.every(Boolean)) {
+            candidates.push({batch, gain:batch.reduce((sum, item) => sum + item.gain, 0)});
+          }
+        }
+        const winner = best(candidates);
+        selected = winner && winner.gain > 0 ? winner.batch : [];
+      } else {
+        const local = active.map(node => best(features.map(f => split(node, f)).filter(Boolean)))
+          .filter(item => item && item.gain > 0);
+        selected = policy === 'leaf' && local.length ? [best(local)] : local;
+      }
+      for (const {node, feature, children} of selected) {
+        Object.assign(node, {feature, children, opened:level});
+      }
+    }
+    return root;
+  }
+  function element(tag, cls, content) {
+    const item = document.createElement(tag);
+    item.className = cls;
+    if (content !== undefined) item.textContent = content;
+    return item;
+  }
+  function treeFigure(root, stage) {
+    const graph = element('div','growth-tree');
+    graph.setAttribute('role','img');
+    const routes = [];
+    function place(cls, x, y, content) {
+      const item = element('span',cls,content);
+      item.style.left = x + '%';
+      item.style.top = y + 'px';
+      item.setAttribute('aria-hidden','true');
+      graph.append(item);
+      return item;
+    }
+    function draw(node, x, depth, path) {
+      const y = 24 + 45 * depth;
+      if (!node.children) {
+        place('growth-node growth-leaf',x,y,fmt(node.value));
+        routes.push((path || 'корень') + ' → ' + fmt(node.value));
+        return;
+      }
+      const offset = 25 / 2 ** depth;
+      place('growth-neck',x,y);
+      place('growth-fork',x-offset,y+22).style.width = 2*offset + '%';
+      place('growth-node growth-test' + (node.opened === stage ? ' fresh' : ''),x,y,node.feature);
+      node.children.forEach((child, value) => {
+        draw(child, x + (value ? offset : -offset), depth+1, (path ? path + ', ' : '') + node.feature + '=' + value);
+      });
+    }
+    draw(root,50,0,'');
+    graph.setAttribute('aria-label', 'Пути дерева и поправки листьев. ' + routes.join('. '));
+    return graph;
+  }
+  const stageButtons = document.querySelectorAll('button[data-growth]');
+  function show(stage) {
+    const cards = policies.map(policy => {
+      const root = build(policy.id,stage);
+      const tips = leaves(root);
+      const parts = tips.reduce((sum, node) => sum + node.error, 0);
+      const card = element('article','growth-panel');
+      const heading = element('h4','',policy.title + ' ');
+      heading.append(element('code','',policy.mode));
+      card.append(heading,treeFigure(root,stage),
+        element('p','growth-count','Листьев ' + tips.length + ' · Сумма квадратов ошибок ' + fmt(parts)),
+        element('p','growth-note',policy.notes[stage]));
+      return card;
+    });
+    el('growth-panels').replaceChildren(...cards);
+    for (const button of stageButtons) button.setAttribute('aria-pressed',String(Number(button.dataset.growth) === stage));
+  }
+  el('growth-data').innerHTML = [...features,'r'].map(key =>
+    '<tr><th scope="row">' + key + '</th>' + rows.map(row => '<td>' + fmt(row[key]) + '</td>').join('') + '</tr>'
+  ).join('');
+  for (const button of stageButtons) button.addEventListener('click',() => show(Number(button.dataset.growth)));
+  show(3);
+})();
+</script>
+<script>
+(() => {
+  'use strict';
+  function simulateEnsembles() {
+    const repetitions = 128;
+    const sampleSize = 40;
+    const gridSize = 81;
+    const treeCount = 64;
+    const maxDepth = 3;
+    const learningRate = 0.15;
+    const noiseAmplitude = 0.7;
+    const noise = noiseAmplitude ** 2 / 3;
+
+    let seed = 20261121;
+    function random() {
+      seed ^= seed << 13;
+      seed ^= seed >>> 17;
+      seed ^= seed << 5;
+      return (seed >>> 0) / 4294967296;
+    }
+
+    function signal(x) {
+      return Math.sin(2 * Math.PI * x);
+    }
+
+    const grid = Float64Array.from({ length: gridSize }, (_, i) => i / (gridSize - 1));
+    const truth = grid.map(signal);
+    const sampleX = new Float64Array(sampleSize);
+    const sampleY = new Float64Array(sampleSize);
+    const residuals = new Float64Array(sampleSize);
+    const bootstrapWeights = new Uint16Array(sampleSize);
+    const unitWeights = new Uint16Array(sampleSize).fill(1);
+    const thresholds = new Float64Array(2 ** (maxDepth + 1));
+    const predictions = new Float64Array(thresholds.length);
+
+    function fitTree(targets, weights, start, end, depth, node) {
+      let count = 0;
+      let sum = 0;
+      for (let i = start; i < end; i++) {
+        count += weights[i];
+        sum += weights[i] * targets[i];
+      }
+      predictions[node] = sum / count;
+      thresholds[node] = NaN;
+      if (depth === maxDepth || count < 2) return;
+
+      // The sum of squared targets is fixed, so this score ranks splits by SSE reduction.
+      let bestScore = sum * sum / count;
+      let bestIndex = -1;
+      let bestLeft = -1;
+      let leftCount = 0;
+      let leftSum = 0;
+      let previous = -1;
+      for (let i = start; i < end; i++) {
+        const weight = weights[i];
+        if (weight === 0) continue;
+        if (previous !== -1) {
+          const rightSum = sum - leftSum;
+          const score = leftSum * leftSum / leftCount + rightSum * rightSum / (count - leftCount);
+          if (score > bestScore + 1e-12) {
+            bestScore = score;
+            bestIndex = i;
+            bestLeft = previous;
+          }
+        }
+        leftCount += weight;
+        leftSum += weight * targets[i];
+        previous = i;
+      }
+      if (bestIndex === -1) return;
+
+      thresholds[node] = (sampleX[bestLeft] + sampleX[bestIndex]) / 2;
+      fitTree(targets, weights, start, bestIndex, depth + 1, node * 2);
+      fitTree(targets, weights, bestIndex, end, depth + 1, node * 2 + 1);
+    }
+
+    function predictTree(x) {
+      let node = 1;
+      while (!Number.isNaN(thresholds[node])) {
+        node = node * 2 + (x > thresholds[node] ? 1 : 0);
+      }
+      return predictions[node];
+    }
+
+    const forestRunning = new Float64Array(gridSize);
+    const boostRunning = new Float64Array(gridSize);
+    const forestSums = new Float64Array(treeCount * gridSize);
+    const forestSquares = new Float64Array(treeCount * gridSize);
+    const boostSums = new Float64Array(treeCount * gridSize);
+    const boostSquares = new Float64Array(treeCount * gridSize);
+
+    for (let repeat = 0; repeat < repetitions; repeat++) {
+      for (let i = 0; i < sampleSize; i++) sampleX[i] = random();
+      sampleX.sort();
+      let sum = 0;
+      for (let i = 0; i < sampleSize; i++) {
+        sampleY[i] = signal(sampleX[i]) + (2 * random() - 1) * noiseAmplitude;
+        sum += sampleY[i];
+      }
+      const initialPrediction = sum / sampleSize;
+      for (let i = 0; i < sampleSize; i++) residuals[i] = sampleY[i] - initialPrediction;
+
+      forestRunning.fill(0);
+      boostRunning.fill(initialPrediction);
+      for (let t = 0; t < treeCount; t++) {
+        const offset = t * gridSize;
+        // Represent repeated bootstrap observations by weights on the sorted sample.
+        bootstrapWeights.fill(0);
+        for (let i = 0; i < sampleSize; i++) bootstrapWeights[Math.floor(random() * sampleSize)]++;
+        fitTree(sampleY, bootstrapWeights, 0, sampleSize, 0, 1);
+        for (let j = 0; j < gridSize; j++) {
+          forestRunning[j] += predictTree(grid[j]);
+          const prediction = forestRunning[j] / (t + 1);
+          forestSums[offset + j] += prediction;
+          forestSquares[offset + j] += prediction * prediction;
+        }
+
+        fitTree(residuals, unitWeights, 0, sampleSize, 0, 1);
+        for (let i = 0; i < sampleSize; i++) residuals[i] -= learningRate * predictTree(sampleX[i]);
+        for (let j = 0; j < gridSize; j++) {
+          boostRunning[j] += learningRate * predictTree(grid[j]);
+          const prediction = boostRunning[j];
+          boostSums[offset + j] += prediction;
+          boostSquares[offset + j] += prediction * prediction;
+        }
+      }
+    }
+
+    function summarize(sums, squares) {
+      return Array.from({ length: treeCount }, (_, t) => {
+        let bias2 = 0;
+        let variance = 0;
+        for (let j = 0; j < gridSize; j++) {
+          const index = t * gridSize + j;
+          const mean = sums[index] / repetitions;
+          bias2 += (mean - truth[j]) ** 2;
+          variance += squares[index] / repetitions - mean ** 2;
+        }
+        bias2 /= gridSize;
+        variance /= gridSize;
+        // The label noise is independent and has the same variance across the grid.
+        return { bias2, variance, mse: bias2 + variance + noise };
+      });
+    }
+
+    return { forest: summarize(forestSums, forestSquares), boost: summarize(boostSums, boostSquares), noise };
+  }
+
+  const experiment = simulateEnsembles();
+  const comparison = document.querySelector('.ensemble-demo');
+  const slider = comparison.querySelector('#ensemble-count');
+  const panels = [...comparison.querySelectorAll('[data-ensemble]')];
+  const metrics = ['bias2', 'variance', 'mse'];
+  const formatScore = new Intl.NumberFormat('ru-RU', {minimumFractionDigits: 3, maximumFractionDigits: 3});
+  const treeCount = experiment.forest.length;
+  slider.max = treeCount;
+  const peak = Math.max(...experiment.forest.map(s => s.mse), ...experiment.boost.map(s => s.mse));
+  const tickStep = 0.2;
+  const limit = Math.ceil(peak / tickStep) * tickStep;
+  const bestIndex = experiment.boost.reduce((best, step, i, steps) => step.mse < steps[best].mse ? i : best, 0);
+
+  function drawComparison(panel, steps, index) {
+    const svg = panel.querySelector('svg');
+    const width = svg.clientWidth;
+    const height = svg.clientHeight;
+    if (!width || !height) return;
+    const left = 33, right = width - 13, top = 22, bottom = height - 36;
+    const x = i => left + i * (right - left) / (treeCount - 1);
+    const y = value => bottom - value * (bottom - top) / limit;
+    const selection = x(index);
+    const grid = [];
+    for (let tick = 0; tick <= Math.round(limit / tickStep); tick++) {
+      const value = tick * tickStep;
+      const row = y(value);
+      grid.push(`<line class="ensemble-gridline" x1="${left}" x2="${right}" y1="${row}" y2="${row}"/>
+        <text x="${left - 6}" y="${row + 4}" text-anchor="end">${value.toLocaleString('ru-RU')}</text>`);
+    }
+    const columns = [1, 16, 32, 48, treeCount].map(t =>
+      `<text x="${x(t - 1)}" y="${bottom + 15}" text-anchor="middle">${t}</text>`
+    );
+    const lines = metrics.map(key => {
+      const points = steps.map((step, i) => x(i).toFixed(2) + ',' + y(step[key]).toFixed(2)).join(' ');
+      return `<polyline class="ensemble-line ${key}" points="${points}"/>`;
+    });
+    const points = metrics.map(key =>
+      `<circle class="ensemble-point ${key}" cx="${selection}" cy="${y(steps[index][key])}" r="4.5"/>`
+    );
+    svg.innerHTML = `<text x="0" y="11">Квадратичная ошибка</text>
+      <rect x="${left}" y="${top}" width="${selection-left}" height="${bottom-top}" fill="#eff5ee"/>
+      ${grid.join('')}${columns.join('')}
+      <text x="${(left + right) / 2}" y="${height - 3}" text-anchor="middle">Число деревьев</text>
+      ${lines.join('')}
+      <line class="ensemble-cursor" x1="${selection}" x2="${selection}" y1="${top}" y2="${bottom}"/>
+      ${points.join('')}`;
+  }
+
+  function renderComparison() {
+    const index = Number(slider.value) - 1;
+    comparison.querySelector('#ensemble-count-value').value = slider.value;
+    for (const panel of panels) {
+      const steps = experiment[panel.dataset.ensemble];
+      for (const key of metrics) {
+        panel.querySelector('.' + key + ' dd').textContent = formatScore.format(steps[index][key]);
+      }
+      drawComparison(panel, steps, index);
+    }
+  }
+
+  comparison.querySelector('#ensemble-result').textContent =
+    'Шум у обоих методов постоянен и добавляет ' + formatScore.format(experiment.noise) +
+    ' к MSE. В этом опыте бустинг достигает минимума MSE на шаге ' + (bestIndex + 1) +
+    '. К концу обучения рост дисперсии перевешивает выигрыш от уменьшения смещения. На практике число шагов выбирают по ошибке на валидационной выборке.';
+  slider.addEventListener('input', renderComparison);
+  slider.addEventListener('change', () => {
+    comparison.querySelector('#ensemble-announcement').textContent = panels.map(panel => {
+      const step = experiment[panel.dataset.ensemble][Number(slider.value) - 1];
+      return panel.querySelector('h4').textContent + '. Квадрат смещения ' + formatScore.format(step.bias2) +
+        ', дисперсия ' + formatScore.format(step.variance) + ', MSE ' + formatScore.format(step.mse) + '.';
+    }).join(' ');
+  });
+  const observer = new ResizeObserver(renderComparison);
+  for (const panel of panels) observer.observe(panel.querySelector('svg'));
+  window.addEventListener('beforeprint', renderComparison);
+  window.addEventListener('afterprint', renderComparison);
+  renderComparison();
+})();
+</script></body></html>
